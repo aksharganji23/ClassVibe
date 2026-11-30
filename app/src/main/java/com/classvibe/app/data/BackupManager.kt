@@ -38,6 +38,7 @@ object BackupManager {
                     put("type", e.type); put("customType", e.customType); put("course", e.course)
                     put("epochDay", e.epochDay); put("timeMinutes", e.timeMinutes); put("room", e.room)
                     put("instructor", e.instructor); put("notes", e.notes); put("createdEpochDay", e.createdEpochDay)
+                    put("durationMinutes", e.durationMinutes)
                 })
             }
         })
@@ -113,7 +114,8 @@ object BackupManager {
                 room = o.optString("room"),
                 instructor = o.optString("instructor"),
                 notes = o.optString("notes"),
-                createdEpochDay = o.optLong("createdEpochDay", o.getLong("epochDay"))
+                createdEpochDay = o.optLong("createdEpochDay", o.getLong("epochDay")),
+                durationMinutes = o.optInt("durationMinutes", 0)
             )
         }
         db.examDao().insertAll(exams)

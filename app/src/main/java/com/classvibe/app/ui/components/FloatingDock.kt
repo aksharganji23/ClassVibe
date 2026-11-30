@@ -108,7 +108,9 @@ fun FloatingDock(
     transparency: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    dockSize: Int = 1
+    dockSize: Int = 1,
+    /** Called live while the finger slides along the dock (continuous tab position) – the pages follow it. */
+    onScrub: ((Float) -> Unit)? = null
 ) {
     if (items.isEmpty()) return
     val dark = isSystemInDarkTheme() || MaterialTheme.colorScheme.background.luminanceLow()
@@ -122,6 +124,8 @@ fun FloatingDock(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val currentOnSelect by rememberUpdatedState(onSelect)
+    val currentOnScrub by rememberUpdatedState(onScrub)
+    val currentPosition by rememberUpdatedState(position)
     val last = (items.size - 1).toFloat()
 
     // While the finger is on the dock, the pill follows it; otherwise it follows the pager.
@@ -164,21 +168,34 @@ fun FloatingDock(
                         val slot = (size.width - inner * 2) / items.size
                         return ((x - inner - slot / 2) / slot).coerceIn(0f, last)
                     }
+                    // Magnetic tabs: within SNAP of a tab's centre the highlight (and the page) lands on it,
+                    // and the vibration fires exactly at that moment – not after you've passed it.
+                    val snap = 0.22f
+                    var landed = -1
+                    fun magnet(f: Float): Float {
+                        val t = f.roundToInt()
+                        return if (kotlin.math.abs(f - t) < snap) t.toFloat() else f
+                    }
+                    fun follow(f: Float) {
+                        val shown = magnet(f)
+                        scope.launch { dragPos.snapTo(shown) }
+                        currentOnScrub?.invoke(shown)
+                        val t = f.roundToInt()
+                        hoverIndex = t
+                        if (shown == t.toFloat() && t != landed) {
+                            landed = t
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                    }
                     detectHorizontalDragGestures(
                         onDragStart = { o ->
                             dragging = true
-                            scope.launch { dragPos.animateTo(indexAt(o.x), spring(stiffness = 900f)) }
-                            hoverIndex = indexAt(o.x).roundToInt()
+                            landed = currentPosition.roundToInt()
+                            follow(indexAt(o.x))
                         },
                         onHorizontalDrag = { change, _ ->
                             change.consume()
-                            val f = indexAt(change.position.x)
-                            scope.launch { dragPos.snapTo(f) }
-                            val idx = f.roundToInt()
-                            if (idx != hoverIndex) {
-                                hoverIndex = idx
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
+                            follow(indexAt(change.position.x))
                         },
                         onDragEnd = {
                             val target = dragPos.value.roundToInt()
@@ -188,7 +205,10 @@ fun FloatingDock(
                             }
                             currentOnSelect(target)
                         },
-                        onDragCancel = { dragging = false }
+                        onDragCancel = {
+                            dragging = false
+                            currentOnSelect(dragPos.value.roundToInt())
+                        }
                     )
                 }
                 .pointerInput(items.size) {

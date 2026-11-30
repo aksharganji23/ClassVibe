@@ -28,12 +28,12 @@ jobs:
         run: gradle assembleDebug --stacktrace
 
       - name: Lint (report only)
-        run: gradle lintDebug
+        run: gradle lintStandardDebug
         continue-on-error: true
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: ClassVibe-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/**/*.apk
           retention-days: 14

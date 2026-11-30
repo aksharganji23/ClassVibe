@@ -29,6 +29,12 @@
         android:usesCleartextTraffic="false"
         android:theme="@style/Theme.ClassVibe">
 
+        <!-- Ask Play services to fetch the shared text + barcode models right after install -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr,barcode" />
+
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -76,6 +82,18 @@
                 <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
             </intent-filter>
         </receiver>
+
+        <!-- ⚡ Quick Settings tile: next class -->
+        <service
+            android:name=".notifications.NextClassTile"
+            android:exported="true"
+            android:icon="@drawable/ic_notification"
+            android:label="Next class"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- "Update now" button on the new-version notification -->
         <receiver

@@ -3,6 +3,29 @@
 All notable changes to ClassVibe. Versions follow `MAJOR.MINOR.PATCH`.
 The release workflow copies the section for each tag into the GitHub Release notes.
 
+## [1.9.0] – Daily Helper 🧭
+
+### Added
+- **📅 Calendar tab** (appears after you import a semester calendar) – month view with colour-coded days (holidays, exams, ⏸️ no-class slots, 🔄 swapped days), today highlighted, tap a day for details, "coming up" summary. **📄 View original** opens the calendar exactly as your college sent it (PDF/photo inside the app with pinch-zoom; Excel/CSV in Sheets/Excel).
+- **📝 Exam timetable upload** – before each exam week (from the semester calendar) ClassVibe asks for the exam timetable (Today card, Exams tab and a reminder 10, 5 and 2 days before). Upload the PDF/photo/Excel/CSV; it finds your subjects (even "AI & DL", "Software Engg.", codes), dates and times (FN/AN, 9:30–12:30) and adds subject-wise exams with countdowns, evening-before and exam-day reminders.
+- **🚶 Leave-now reminder** – set your travel time; get "leave now" before the day's first class.
+- **📳 Vibrate during class** – phone goes on vibrate when a class starts and back to normal after (stays on vibrate between back-to-back classes).
+- **📍 Room changed today** – from a class card's ⋮ menu; reminders, widget and lock screen use the new room for that day only, with an option to share it with classmates.
+- **📌 Next class on the lock screen** – a quiet pinned notification (now / next class + room) and a **⚡ Quick Settings tile** "Next class".
+- **🗂️ Multiple timetables** – keep next semester's, lab batch A/B or a friend's timetable and switch in Settings; attendance stays with each.
+- **⚡ One-tap edition** – a second APK (`ClassVibe-OneTap-vX.Y.Z.apk`) that installs its own updates and reopens. The standard edition stays Play-Protect friendly. Same app and data – switch any time by installing the other one.
+
+### Changed
+- **📦 Much smaller app** – the text and QR readers now come from Google Play services instead of being packed inside the APK, and emulator-only (x86) code is dropped. The first photo/PDF scan after installing needs internet once.
+- **Dock** – pages slide live with your finger; the highlight "clicks" onto each tab with the vibration exactly as it lands.
+- **Swapped working days** now also get class reminders (alarms follow the calendar's day swaps).
+- Settings: clearer automatic Google Drive backup; your own funny messages are under Settings → Messages.
+
+## [1.8.1] – Calendar fix 🩹
+
+### Fixed
+- **Semester calendar missed days** (e.g. end-term exams showed only until 2 Dec instead of 5 Dec). On phones, text recognition often reads dates glued to table lines or the day name ("03-12-2026|", "O3-12-2026", "04-12-2026Fri"); those rows were merged into the day before. Dates are now read tolerantly, checked against the Day column and the day-by-day order, and each PDF page uses its own column positions. **Re-upload your calendar** (⚙️ → 📅 Semester calendar) to get the corrected days.
+
 ## [1.8.0] – Smart Semester 📅
 
 ### Added

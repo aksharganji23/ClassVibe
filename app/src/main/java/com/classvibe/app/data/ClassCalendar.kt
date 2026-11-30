@@ -33,6 +33,10 @@ object ClassCalendar {
     /** Which weekday's timetable runs on [date] (a swapped Saturday can run Monday's classes). */
     fun timetableDay(date: LocalDate, prefs: AppPrefs): Int = prefs.daySwaps[date.toEpochDay()] ?: date.dayOfWeek.value
 
+    /** The class with today's one-off room change applied (📍 "Room changed today"). */
+    fun withRoom(c: ClassSchedule, date: LocalDate, prefs: AppPrefs): ClassSchedule =
+        prefs.roomOverrides["${date.toEpochDay()}:${c.id}"]?.let { c.copy(room = it) } ?: c
+
     /** True when the semester calendar says "no classes" during this class's time (club activities, make-up tests). */
     fun inNoClassWindow(c: ClassSchedule, date: LocalDate, prefs: AppPrefs): Boolean =
         prefs.noClassWindows[date.toEpochDay()]?.any { w -> c.startMinutes < w.last + 1 && c.endMinutes > w.first } == true

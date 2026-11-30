@@ -96,7 +96,10 @@ fun ExamsScreen(
     onPrefillConsumed: () -> Unit,
     onSave: (Exam, Boolean) -> Unit,
     onDelete: (Exam) -> Unit,
-    onImportCsv: (String) -> Unit
+    onImportCsv: (String) -> Unit,
+    onImportTimetable: () -> Unit = {},
+    /** "📝 End-Term Exams start in 5 days – upload the exam timetable" (from the semester calendar). */
+    timetablePrompt: String? = null
 ) {
     val context = LocalContext.current
     val form = remember(classes, prefs.customSubjects) { ExamFormData.from(classes, prefs.customSubjects) }
@@ -153,8 +156,26 @@ fun ExamsScreen(
                         }
                         OutlinedButton(onClick = { weekMode = true }) { Text("Exam week") }
                     }
-                    TextButton(onClick = { csvPicker.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream")) }) {
-                        Text("Import exams from CSV")
+                    Row {
+                        TextButton(onClick = onImportTimetable) { Text("📄 Upload exam timetable") }
+                        TextButton(onClick = { csvPicker.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream")) }) {
+                            Text("CSV")
+                        }
+                    }
+                }
+            }
+        }
+
+        timetablePrompt?.let { msg ->
+            item {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(msg, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                        Button(onClick = onImportTimetable, modifier = Modifier.padding(top = 8.dp)) { Text("📄 Upload exam timetable") }
                     }
                 }
             }

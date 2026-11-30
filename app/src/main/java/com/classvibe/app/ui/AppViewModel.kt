@@ -128,7 +128,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun toast(text: String) { _messages.tryEmit(text) }
 
-    private fun resync() = io(Dispatchers.IO) { ReminderScheduler.rescheduleAll(context) }
+    private fun resync() = io(Dispatchers.IO) {
+        ReminderScheduler.rescheduleAll(context)
+        com.classvibe.app.notifications.NextClassPin.update(context)
+    }
 
     companion object {
         /** Holidays added by the semester calendar start with this (so a re-import replaces only them). */
@@ -142,6 +145,76 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setDockTransparency(value: Int) = io { AppSettings.setDockTransparency(context, value) }
     fun setDockSize(value: Int) = io { AppSettings.setDockSize(context, value) }
+
+    // ---------------- 🧭 daily helpers
+    fun setTravelMinutes(min: Int) = io {
+        AppSettings.update(context) { it[AppSettings.Keys.TRAVEL] = min.coerceIn(0, 180) }
+        resync()
+        toast(if (min > 0) "🚶 You'll get a 'leave now' reminder $min min before your first class" else "Leave-now reminder off")
+    }
+
+    fun setVibrateInClass(on: Boolean) = io {
+        AppSettings.update(context) { it[AppSettings.Keys.VIBRATE_CLASS] = on }
+        resync()
+    }
+
+    // ---------------- 🗂️ multiple timetables
+    private val _timetables = MutableStateFlow<List<String>>(emptyList())
+    val timetables: StateFlow<List<String>> = _timetables.asStateFlow()
+
+    fun refreshTimetables() = io {
+        val active = AppSettings.get(context).activeTimetable
+        _timetables.value = com.classvibe.app.data.TimetableProfiles.names(context, active)
+    }
+
+    fun timetableSize(name: String): Int = com.classvibe.app.data.TimetableProfiles.classCount(context, name)
+
+    fun switchTimetable(target: String) = io {
+        val active = AppSettings.get(context).activeTimetable
+        com.classvibe.app.data.TimetableProfiles.switchTo(context, active, target.trim())
+        com.classvibe.app.notifications.NextClassPin.update(context)
+        com.classvibe.app.widget.NowNextWidget.requestUpdate(context)
+        refreshTimetables()
+        toast("🗂️ Switched to \"${target.trim()}\"" + if (classes.value.isEmpty()) " – import its classes" else "")
+    }
+
+    fun renameTimetable(from: String, to: String) = io {
+        val p = AppSettings.get(context)
+        if (to.isBlank()) return@io
+        if (from == p.activeTimetable) AppSettings.update(context) { it[AppSettings.Keys.ACTIVE_TIMETABLE] = to.trim() }
+        else com.classvibe.app.data.TimetableProfiles.rename(context, from, to.trim())
+        refreshTimetables()
+    }
+
+    fun deleteTimetable(name: String) = io {
+        if (name == AppSettings.get(context).activeTimetable) { toast("Switch to another timetable first"); return@io }
+        com.classvibe.app.data.TimetableProfiles.delete(context, name)
+        refreshTimetables()
+        toast("Deleted \"$name\"")
+    }
+
+    fun refreshPin() = io { com.classvibe.app.notifications.NextClassPin.update(context) }
+
+    fun setPinNextClass(on: Boolean) = io {
+        AppSettings.update(context) { it[AppSettings.Keys.PIN_NEXT] = on }
+        com.classvibe.app.notifications.NextClassPin.update(context)
+        ReminderScheduler.rescheduleAll(context)
+    }
+
+    /** 📍 Room changed for one day only (null/blank = back to the usual room). */
+    fun setRoomForDay(c: ClassSchedule, date: LocalDate, room: String?) = io {
+        val key = "${date.toEpochDay()}:${c.id}"
+        val today = LocalDate.now().toEpochDay()
+        AppSettings.update(context) { p ->
+            val cur = (p[AppSettings.Keys.ROOM_OVERRIDES] ?: emptySet())
+                .filter { !it.startsWith("$key=") && (it.substringBefore(':').toLongOrNull() ?: 0) >= today - 1 }
+                .toSet()
+            p[AppSettings.Keys.ROOM_OVERRIDES] = if (room.isNullOrBlank()) cur else cur + "$key=${room.trim()}"
+        }
+        com.classvibe.app.notifications.NextClassPin.update(context)
+        com.classvibe.app.widget.NowNextWidget.requestUpdate(context)
+        toast(if (room.isNullOrBlank()) "Room back to ${c.room.ifBlank { "the usual one" }}" else "📍 ${c.course} is in ${room.trim()} today – reminders updated")
+    }
 
     // =============================================================== placement training
 
@@ -191,6 +264,75 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         toast("💬 Thanks for the feedback!")
     }
 
+    // =============================================================== 📝 exam timetable (date sheet)
+
+    data class ExamTimetableUi(
+        val busy: Boolean = false,
+        val progress: String? = null,
+        val error: String? = null,
+        val rows: List<com.classvibe.app.data.ExamDraftRow> = emptyList(),
+        val type: com.classvibe.app.data.ExamType = com.classvibe.app.data.ExamType.SEMESTER,
+        val loaded: Boolean = false
+    )
+
+    private val _examTt = MutableStateFlow(ExamTimetableUi())
+    val examTimetable: StateFlow<ExamTimetableUi> = _examTt.asStateFlow()
+
+    /** Opens the exam-timetable screen, pre-set to the exam type of the coming exam period. */
+    fun startExamTimetable(type: com.classvibe.app.data.ExamType) {
+        _examTt.value = ExamTimetableUi(type = type)
+    }
+
+    fun readExamTimetable(uri: android.net.Uri) = io {
+        val type = _examTt.value.type
+        _examTt.value = ExamTimetableUi(busy = true, progress = "Opening the exam timetable…", type = type)
+        try {
+            val table = com.classvibe.app.data.CalendarReader.read(context, uri) { msg -> _examTt.value = _examTt.value.copy(progress = msg) }
+            val mine = (classes.value.map { it.course } + (prefs.value?.customSubjects ?: emptySet())).distinct()
+            val rows = com.classvibe.app.data.ExamTimetable.drafts(table, mine, type.defaultDuration.takeIf { it > 0 } ?: 180)
+            _examTt.value = if (rows.isEmpty()) ExamTimetableUi(error = "Couldn't find dates with subjects in that file. Try the PDF or a clearer photo.", type = type)
+            else ExamTimetableUi(rows = rows, type = type, loaded = true)
+        } catch (e: com.classvibe.app.data.CalendarReader.Unreadable) {
+            _examTt.value = ExamTimetableUi(error = e.message, type = type)
+        } catch (e: Exception) {
+            _examTt.value = ExamTimetableUi(error = "Couldn't read that file (${e.message ?: e.javaClass.simpleName}).", type = type)
+        }
+    }
+
+    fun updateExamDraft(index: Int, row: com.classvibe.app.data.ExamDraftRow) {
+        val ui = _examTt.value
+        _examTt.value = ui.copy(rows = ui.rows.mapIndexed { i, r -> if (i == index) row else r })
+    }
+
+    fun setExamTimetableType(type: com.classvibe.app.data.ExamType) { _examTt.value = _examTt.value.copy(type = type) }
+
+    fun closeExamTimetable() { _examTt.value = ExamTimetableUi() }
+
+    fun saveExamTimetable() = io {
+        val ui = _examTt.value
+        val picked = ui.rows.filter { it.selected }
+        if (picked.isEmpty()) { toast("Tick at least one exam"); return@io }
+        val db = com.classvibe.app.data.AppDatabase.get(context)
+        val first = picked.minOf { it.date }; val last = picked.maxOf { it.date }
+        // The general "End-Term Exams" entry from the semester calendar is replaced by the real ones.
+        db.examDao().getAll().filter { e ->
+            e.notes.startsWith(CAL_EXAM_NOTE) && e.examType == ui.type && !e.date.isAfter(last.plusDays(7)) && !e.date.isBefore(first.minusDays(10))
+        }.forEach { repo.deleteExam(it) }
+        val existing = db.examDao().getAll()
+        val today = LocalDate.now()
+        val new = picked.filter { r -> existing.none { it.course.equals(r.course, true) && it.epochDay == r.date.toEpochDay() } }.map { r ->
+            Exam(
+                type = ui.type.name, customType = "", course = r.course, epochDay = r.date.toEpochDay(),
+                timeMinutes = r.timeMinutes, room = "", instructor = "", notes = "📝 From the exam timetable",
+                createdEpochDay = today.toEpochDay(), durationMinutes = r.durationMinutes
+            )
+        }
+        repo.saveExams(new)
+        new.forEach { AppSettings.addCustomSubjectIfNew(context, it.course, classes.value.map { c -> c.course }) }
+        _examTt.value = ExamTimetableUi()
+        toast("📝 ${new.size} exam(s) added – reminders are set" + if (picked.size > new.size) " (${picked.size - new.size} already there)" else "")
+    }
+
     fun dismissCalendarQuestion() = io { AppSettings.update(context) { it[AppSettings.Keys.CAL_ASKED] = true } }
 
     /** Opens the review screen with the saved calendar (to change the audience or fix a day). */
@@ -203,6 +345,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun readCalendar(uri: android.net.Uri) = io {
         _calendarUi.value = CalendarImportUi(busy = true, progress = "Opening the file…")
         try {
+            runCatching { com.classvibe.app.data.CalendarStore.keepPending(context, uri) }
             val table = com.classvibe.app.data.CalendarReader.read(context, uri) { msg ->
                 _calendarUi.value = _calendarUi.value.copy(progress = msg)
             }
@@ -234,6 +377,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val ui = _calendarUi.value
         val table = ui.table ?: return@io
         com.classvibe.app.data.CalendarStore.save(context, table, ui.audience, ui.days)
+        com.classvibe.app.data.CalendarStore.commitOriginal(context)
         val summary = applyCalendar(ui.days, table)
         _savedCalendar.value = ui.days
         _calendarUi.value = CalendarImportUi()
@@ -243,7 +387,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun removeCalendar() = io {
         val db = com.classvibe.app.data.AppDatabase.get(context)
         db.holidayDao().getAll().filter { it.label.startsWith(CAL_TAG) }.forEach { db.holidayDao().delete(it) }
-        db.examDao().getAll().filter { it.notes.startsWith(CAL_EXAM_NOTE) }.forEach { db.examDao().delete(it) }
+        db.examDao().getAll().filter { it.notes.startsWith(CAL_EXAM_NOTE) }.forEach { repo.deleteExam(it) }
         AppSettings.update(context) {
             it.remove(AppSettings.Keys.DAY_SWAPS); it.remove(AppSettings.Keys.NO_CLASS_WINDOWS); it[AppSettings.Keys.CAL_SUMMARY] = ""
         }
@@ -264,7 +408,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         db.holidayDao().insertAll(plan.holidays.map { h ->
             Holiday(startEpochDay = h.from.toEpochDay(), endEpochDay = h.to.toEpochDay(), label = CAL_TAG + h.label)
         })
-        db.examDao().getAll().filter { it.notes.startsWith(CAL_EXAM_NOTE) }.forEach { db.examDao().delete(it) }
+        db.examDao().getAll().filter { it.notes.startsWith(CAL_EXAM_NOTE) }.forEach { repo.deleteExam(it) }
         val today = LocalDate.now()
         val ownExams = db.examDao().getAll()
         plan.exams.filter { it.kind != com.classvibe.app.data.CalKind.EXAM_SUPPLY && !it.to.isBefore(today) }.forEach { period ->

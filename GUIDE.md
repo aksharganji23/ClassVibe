@@ -25,6 +25,7 @@ Step-by-step guide to getting ClassVibe **v1.1.0 "Launchpad"** onto GitHub, buil
 - [Part N: Sharing with QR codes](#part-n--sharing-with-qr-codes)
 - [Part O: Semester calendar import](#part-o--semester-calendar-import)
 - [Part P: Feedback → your Google Sheet](#part-p--feedback--your-google-sheet)
+- [Part Q: Editions, exam timetable & daily helpers (v1.9)](#part-q--editions-exam-timetable--daily-helpers-v19)
 
 ---
 
@@ -369,4 +370,19 @@ The app has ⚙️ → **💬 Send feedback** (star rating, feedback, an optiona
 6. Push the next version tag. From that build on, feedback lands as new rows (Time, Rating, Feedback, Feature suggestion, Name/email, App version, Android, Phone).
 
 Until the secrets exist, **Send feedback** opens the share sheet instead (WhatsApp, email…). The key only stops casual spam – anyone who unpacks the APK could find it, so don't put anything private in the sheet. The script also limits bursts (max 30 rows per 10 minutes).
+
+## Part Q: Editions, exam timetable & daily helpers (v1.9)
+
+**Two editions per release** (built by the same Release workflow, same package and key):
+- `ClassVibe-vX.Y.Z.apk` – **standard** (recommended for friends). No install permission → no Play Protect warnings. Updates: download → Open Downloads → Update.
+- `ClassVibe-OneTap-vX.Y.Z.apk` – **one-tap**. Has *Install unknown apps*; after you allow it once (⚙️ → Updates → ⚡ Allow one-tap updates), updates install and the app reopens by itself. Play Protect may warn once on first install.
+- Switch by installing the other APK over it – data is kept. Each edition updates to the same edition. The website shows the one-tap link under the main button.
+
+**Smaller APK:** text recognition and QR reading use Google Play services' shared models. On a brand-new install the first photo/PDF scan may say the reader is being set up – connect to the internet once and retry. Phones without Google Play services (e.g. new Huawei) can still import Excel/CSV.
+
+**Exam timetable:** Exams tab → **📄 Upload exam timetable** (also offered on Today and by notification 10/5/2 days before an exam week from the semester calendar). Rows need a date; subjects are matched to your timetable (full names, short forms, codes). Unticked rows are other subjects – tick any you also write. Saving replaces the general "End-Term Exams" entry from the calendar.
+
+**Daily helpers** (⚙️ → Reminders): 🚶 leave-now (travel time before the first class), 📳 vibrate during class (needs nothing special; a few phones block it in Do Not Disturb), 📌 next class on the lock screen. **📍 Room changed today** is in each class card's ⋮ menu on Today. **⚡ Quick Settings tile:** pull down the shade → ✏️ edit → drag *Next class* in.
+
+**🗂️ Multiple timetables:** ⚙️ → Timetables → ＋ New timetable (current one is saved), then import. Tap a name to switch.
 

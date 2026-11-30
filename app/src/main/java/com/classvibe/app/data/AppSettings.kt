@@ -105,6 +105,17 @@ data class AppPrefs(
     // Semester
     val semesterStartEpochDay: Long? = null,
     val semesterEndEpochDay: Long? = null,
+    /** Name of the timetable in use (🗂️ multiple timetables). */
+    val activeTimetable: String = "My timetable",
+    // 🧭 Daily helpers
+    /** Minutes to reach college; "🚶 leave now" reminder before the day's first class (0 = off). */
+    val travelMinutes: Int = 0,
+    /** Phone on vibrate during class, back to normal after. */
+    val vibrateInClass: Boolean = false,
+    /** Ongoing "Next: Algorithms 11:30 · Room 1205" notification (lock screen). */
+    val pinNextClass: Boolean = false,
+    /** One-day room changes: "epochDay:classId" → room. */
+    val roomOverrides: Map<String, String> = emptyMap(),
     // 📅 Semester calendar
     val calendarAsked: Boolean = false,
     /** "AY 2026-27 Odd Semester · 4 Aug – 28 Nov" – empty when none imported. */
@@ -168,6 +179,12 @@ object AppSettings {
         val SEM_START = longPreferencesKey("semester_start")
         val SEM_END = longPreferencesKey("semester_end")
         val CAL_ASKED = booleanPreferencesKey("calendar_asked")
+        val TRAVEL = intPreferencesKey("travel_minutes")
+        val ACTIVE_TIMETABLE = stringPreferencesKey("active_timetable")
+        val VIBRATE_CLASS = booleanPreferencesKey("vibrate_in_class")
+        val VIBRATE_BY_APP = booleanPreferencesKey("vibrate_set_by_app")
+        val PIN_NEXT = booleanPreferencesKey("pin_next_class")
+        val ROOM_OVERRIDES = stringSetPreferencesKey("room_overrides") // "epochDay:classId=room"
         val CAL_SUMMARY = stringPreferencesKey("calendar_summary")
         val DAY_SWAPS = stringSetPreferencesKey("day_swaps")           // "epochDay:weekday"
         val NO_CLASS_WINDOWS = stringSetPreferencesKey("no_class_windows") // "epochDay:660-1020,540-660"
@@ -231,6 +248,14 @@ object AppSettings {
         semesterStartEpochDay = p[Keys.SEM_START],
         semesterEndEpochDay = p[Keys.SEM_END],
         calendarAsked = p[Keys.CAL_ASKED] ?: false,
+        travelMinutes = (p[Keys.TRAVEL] ?: 0).coerceIn(0, 180),
+        activeTimetable = p[Keys.ACTIVE_TIMETABLE]?.ifBlank { null } ?: "My timetable",
+        vibrateInClass = p[Keys.VIBRATE_CLASS] ?: false,
+        pinNextClass = p[Keys.PIN_NEXT] ?: false,
+        roomOverrides = (p[Keys.ROOM_OVERRIDES] ?: emptySet()).mapNotNull { e ->
+            val k = e.substringBefore('=', ""); val v = e.substringAfter('=', "")
+            if (k.isBlank() || v.isBlank()) null else k to v
+        }.toMap(),
         calendarSummary = p[Keys.CAL_SUMMARY].orEmpty(),
         daySwaps = (p[Keys.DAY_SWAPS] ?: emptySet()).mapNotNull { e ->
             val (d, w) = e.split(':').let { if (it.size == 2) it[0] to it[1] else return@mapNotNull null }

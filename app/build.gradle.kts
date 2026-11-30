@@ -16,7 +16,7 @@ plugins {
 // versionCode = MAJOR*1_000_000 + MINOR*10_000 + PATCH*100 + (beta number, or 99 for final)
 //   1.1.0-beta.1 -> 1010001     1.1.0 -> 1010099     1.2.3 -> 1020399
 // ---------------------------------------------------------------------------
-val appVersion: String = (project.findProperty("classvibe.version") as String?)?.removePrefix("v") ?: "1.8.0"
+val appVersion: String = (project.findProperty("classvibe.version") as String?)?.removePrefix("v") ?: "1.9.0"
 
 fun versionCodeOf(name: String): Int {
     val core = name.substringBefore('-')
@@ -62,6 +62,24 @@ android {
         buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
         buildConfigField("String", "FEEDBACK_URL", "\"$feedbackUrl\"")
         buildConfigField("String", "FEEDBACK_KEY", "\"$feedbackKey\"")
+        // Every phone sold today is ARM; x86 is only for emulators/old tablets. Saves several MB.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+    }
+
+    // Two editions of the same app (same package & key, so you can switch any time without losing data):
+    //  standard – Play-Protect-friendly, updates open in Android's installer from Downloads
+    //  onetap   – can install its own updates in one tap (has the "Install unknown apps" permission)
+    flavorDimensions += "edition"
+    productFlavors {
+        create("standard") {
+            dimension = "edition"
+            isDefault = true
+            buildConfigField("boolean", "ONE_TAP", "false")
+        }
+        create("onetap") {
+            dimension = "edition"
+            buildConfigField("boolean", "ONE_TAP", "true")
+        }
     }
 
     signingConfigs {
@@ -144,14 +162,15 @@ dependencies {
     // WorkManager (background reminders, update checks)
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 
-    // ML Kit on-device text recognition (bundled model -> fully offline)
-    implementation("com.google.mlkit:text-recognition:16.0.1")
+    // ML Kit text recognition via Google Play services: the model is shared by apps on the phone
+    // instead of bundled (~25 MB smaller). Still runs on-device; downloaded once by Play services.
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
 
     // QR codes: generation (ZXing, offline), camera scanning via Google's code scanner
     // (no camera permission needed), and scanning QR screenshots from the gallery (offline).
     implementation("com.google.zxing:core:3.5.3")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
-    implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1")
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")

@@ -36,11 +36,7 @@ jobs:
           python3 - <<'PY'
           import json, urllib.request
           rels = [r for r in json.load(open("releases.json")) if not r.get("draft")]
-          def pick(r):
-              if not r: return None
-              apks = [a for a in r["assets"] if a["name"].endswith(".apk")]
-              apk = next((a for a in apks if a["name"] != "ClassVibe.apk"), apks[0] if apks else None)
-              if not apk: return None
+          def sha_of(r, apk):
               sha = next((a for a in r["assets"] if a["name"] == apk["name"] + ".sha256"), None)
               checksum = ""
               if sha:
@@ -48,7 +44,16 @@ jobs:
                       checksum = urllib.request.urlopen(sha["browser_download_url"], timeout=30).read().decode().split()[0].lower()
                   except Exception as e:
                       print("checksum download failed:", e)
-              return {
+              return sha, checksum
+          def pick(r):
+              if not r: return None
+              apks = [a for a in r["assets"] if a["name"].endswith(".apk")]
+              std = [a for a in apks if "OneTap" not in a["name"]]
+              apk = next((a for a in std if a["name"] != "ClassVibe.apk"), std[0] if std else None)
+              if not apk: return None
+              sha, checksum = sha_of(r, apk)
+              one = next((a for a in apks if "OneTap" in a["name"]), None)
+              out = {
                   "tag": r["tag_name"],
                   "title": r.get("name") or r["tag_name"],
                   "notes": (r.get("body") or "")[:2000],
@@ -61,6 +66,12 @@ jobs:
                   "prerelease": r["prerelease"],
                   "published": r.get("published_at"),
               }
+              if one:
+                  osha, ochk = sha_of(r, one)
+                  out.update({"onetap_apk_url": one["browser_download_url"], "onetap_apk_name": one["name"],
+                              "onetap_size": one["size"], "onetap_sha256": ochk,
+                              "onetap_sha_url": osha["browser_download_url"] if osha else ""})
+              return out
           stable = next((r for r in rels if not r["prerelease"]), None)
           beta = next((r for r in rels if r["prerelease"]), None)
           out = {"stable": pick(stable), "beta": pick(beta)}

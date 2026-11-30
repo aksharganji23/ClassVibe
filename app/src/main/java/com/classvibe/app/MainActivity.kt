@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -131,14 +132,15 @@ class MainActivity : ComponentActivity() {
 
 private enum class AppTab(val title: String, val icon: ImageVector) {
     TODAY("Today", Icons.Default.Home),
-    TIMETABLE("Timetable", Icons.Default.DateRange),
+    TIMETABLE("Timetable", Icons.Default.List),
     EXAMS("Exams", Icons.Default.Edit),
     STATS("Stats", Icons.Default.Star),
-    TRAINING("Training", Icons.Default.Build)
+    TRAINING("Training", Icons.Default.Build),
+    CALENDAR("Calendar", Icons.Default.DateRange)
 }
 
 /** Full-screen pages opened on top of the tabs (back arrow / back gesture closes them). */
-private enum class Overlay(val title: String) { SETTINGS("Settings"), IMPORT("Import timetable"), QR("QR sharing"), CALENDAR("Semester calendar"), FEEDBACK("Feedback") }
+private enum class Overlay(val title: String) { SETTINGS("Settings"), IMPORT("Import timetable"), QR("QR sharing"), CALENDAR("Semester calendar"), FEEDBACK("Feedback"), EXAM_TT("Exam timetable") }
 
 @Composable
 private fun AppRoot(requestedTab: MutableIntState, requestedAction: MutableState<String?>) {
@@ -182,8 +184,12 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
     val downloadProgress by vm.downloadProgress.collectAsStateWithLifecycle()
     val training by vm.training.collectAsStateWithLifecycle()
     val savedCalendar by vm.savedCalendar.collectAsStateWithLifecycle()
+    val examPrompt = androidx.compose.runtime.remember(savedCalendar, exams, now.toLocalDate()) {
+        com.classvibe.app.data.ExamTimetable.prompt(savedCalendar, exams, now.toLocalDate(), AppViewModel.CAL_EXAM_NOTE)
+    }
     var overlay by rememberSaveable { mutableStateOf<Overlay?>(null) }
     var showNextClass by remember { mutableStateOf(false) }
+    var roomChangeFor by remember { mutableStateOf<com.classvibe.app.data.ClassSchedule?>(null) }
     var openBunk by remember { mutableStateOf(false) }
     // Floating dock hides while scrolling down and comes back when scrolling up.
     var dockVisible by remember { mutableStateOf(true) }
@@ -200,13 +206,20 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
     }
 
     // The Training tab only appears for students who opted in.
-    val tabs = if (prefs.trainingEnabled) AppTab.entries else AppTab.entries.filter { it != AppTab.TRAINING }
+    // Training and Calendar tabs only appear when they have something to show.
+    val tabs = AppTab.entries.filter { t ->
+        when (t) {
+            AppTab.TRAINING -> prefs.trainingEnabled
+            AppTab.CALENDAR -> savedCalendar.isNotEmpty()
+            else -> true
+        }
+    }
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     LaunchedEffect(pagerState.currentPage, overlay) { dockVisible = true }
     var prefillExamCourse by remember { mutableStateOf<String?>(null) }
     var showWhatsNew by remember { mutableStateOf(prefs.lastSeenVersionCode < BuildConfig.VERSION_CODE) }
 
-    fun goTo(tab: AppTab) { scope.launch { pagerState.animateScrollToPage(tab.ordinal) } }
+    fun goTo(tab: AppTab) { scope.launch { tabs.indexOf(tab).takeIf { it >= 0 }?.let { pagerState.animateScrollToPage(it) } } }
 
     // Notification taps can ask for a specific tab.
     LaunchedEffect(requestedTab.intValue) {
@@ -242,6 +255,7 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         vm.checkForUpdates(manual = false)
+        vm.refreshPin()
     }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(Unit) { importVm.messages.collect { snackbar.showSnackbar(it) } }
@@ -333,6 +347,9 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                 )
                 Overlay.CALENDAR -> com.classvibe.app.ui.screens.CalendarImportScreen(vm, prefs) { overlay = null }
                 Overlay.FEEDBACK -> com.classvibe.app.ui.screens.FeedbackScreen(vm) { overlay = null }
+                Overlay.EXAM_TT -> com.classvibe.app.ui.screens.ExamTimetableScreen(
+                    vm, (classes.map { it.course } + prefs.customSubjects).distinct()
+                ) { overlay = null; goTo(AppTab.EXAMS) }
                 Overlay.QR -> QrShareScreen(vm, scanState, classes)
                 Overlay.IMPORT -> ImportScreen(
                     state = importState,
@@ -370,12 +387,18 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                     ) {
                     when (tabs[page]) {
                         AppTab.TODAY -> HomeScreen(
+                            onRoomChange = { roomChangeFor = it },
                             trainingNext = if (prefs.trainingEnabled) com.classvibe.app.data.DefaultTraining.next(training, now) else null,
                             trainingTotal = training.size,
                             onOpenTraining = { goTo(AppTab.TRAINING) },
                             onOpenDownloads = { vm.openDownloads() },
-                            calendarHeadsUp = com.classvibe.app.data.CalendarPlan.headsUp(savedCalendar, now.toLocalDate()),
-                            classes = classes, exams = exams, attendance = attendance, holidays = holidays, prefs = prefs, now = now,
+                            calendarHeadsUp = examPrompt?.first ?: com.classvibe.app.data.CalendarPlan.headsUp(savedCalendar, now.toLocalDate()),
+                            onHeadsUpClick = if (examPrompt != null) ({
+                                vm.startExamTimetable(examPrompt.second); overlay = Overlay.EXAM_TT
+                            }) else null,
+                            // Today's one-day room changes applied.
+                            classes = classes.map { com.classvibe.app.data.ClassCalendar.withRoom(it, now.toLocalDate(), prefs) },
+                            exams = exams, attendance = attendance, holidays = holidays, prefs = prefs, now = now,
                             update = update, downloadProgress = downloadProgress,
                             notificationsEnabled = notificationsOk, exactAlarmsAllowed = exactOk,
                             onEnableNotifications = openNotificationSettings, onAllowExactAlarms = openExactAlarmSettings,
@@ -400,13 +423,22 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                             onPrefillConsumed = { prefillExamCourse = null },
                             onSave = { e, quiet -> vm.saveExam(e, quiet) },
                             onDelete = { vm.deleteExam(it) },
-                            onImportCsv = { vm.importExamsCsv(it) }
+                            onImportCsv = { vm.importExamsCsv(it) },
+                            onImportTimetable = {
+                                vm.startExamTimetable(examPrompt?.second ?: com.classvibe.app.data.ExamType.SEMESTER)
+                                overlay = Overlay.EXAM_TT
+                            },
+                            timetablePrompt = examPrompt?.first
                         )
                         AppTab.STATS -> StatsScreen(
                             classes = classes, attendance = attendance, holidays = holidays, prefs = prefs,
                             today = now.toLocalDate(), openBunkPlanner = openBunk,
                             onSetBaseline = { c, a, h -> vm.setAttendanceBaseline(c, a, h) },
                             onFixMark = { r, st -> vm.fixMark(r, st) }
+                        )
+                        AppTab.CALENDAR -> com.classvibe.app.ui.screens.CalendarTabScreen(
+                            days = savedCalendar, today = now.toLocalDate(),
+                            onEdit = { vm.editSavedCalendar(); overlay = Overlay.CALENDAR }
                         )
                         AppTab.TRAINING -> com.classvibe.app.ui.screens.TrainingScreen(
                             days = training, now = now,
@@ -433,6 +465,12 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                             selected = pagerState.targetPage,
                             transparency = prefs.dockTransparency,
                             dockSize = prefs.dockSize,
+                            // Pages slide live with the finger on the dock.
+                            onScrub = { f ->
+                                val page = kotlin.math.round(f).toInt().coerceIn(0, tabs.size - 1)
+                                val frac = (f - page).coerceIn(-0.5f, 0.5f)
+                                scope.launch { pagerState.scrollToPage(page, frac) }
+                            },
                             onSelect = { i ->
                                 scope.launch {
                                     pagerState.animateScrollToPage(
@@ -480,6 +518,46 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                 androidx.compose.material3.TextButton(onClick = { vm.dismissCalendarQuestion(); overlay = Overlay.CALENDAR }) { Text("Yes, upload it") }
             },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { vm.dismissCalendarQuestion() }) { Text("No / later") } }
+        )
+    }
+
+    // 📍 Room changed today
+    roomChangeFor?.let { c ->
+        var room by remember(c.id) { mutableStateOf(prefs.roomOverrides["${now.toLocalDate().toEpochDay()}:${c.id}"] ?: "") }
+        var share by remember(c.id) { mutableStateOf(false) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { roomChangeFor = null },
+            title = { Text("📍 ${c.course} – room today") },
+            text = {
+                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    Text("Usual room: ${c.room.ifBlank { "–" }}. Only today changes; reminders, the widget and lock screen use the new room.")
+                    androidx.compose.material3.OutlinedTextField(room, { room = it }, label = { Text("New room") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(checked = share, onCheckedChange = { share = it })
+                        Text("Share with classmates (WhatsApp…)")
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(enabled = room.isNotBlank(), onClick = {
+                    vm.setRoomForDay(c, now.toLocalDate(), room)
+                    if (share) {
+                        val text = "📍 Room change today: ${c.course} (${c.startTimeText}) is in ${room.trim()} instead of ${c.room.ifBlank { "the usual room" }}. – via ClassVibe"
+                        context.startActivity(android.content.Intent.createChooser(
+                            android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), "Share room change"
+                        ))
+                    }
+                    roomChangeFor = null
+                }) { Text("Save") }
+            },
+            dismissButton = {
+                androidx.compose.foundation.layout.Row {
+                    if (prefs.roomOverrides.containsKey("${now.toLocalDate().toEpochDay()}:${c.id}")) {
+                        androidx.compose.material3.TextButton(onClick = { vm.setRoomForDay(c, now.toLocalDate(), null); roomChangeFor = null }) { Text("Undo") }
+                    }
+                    androidx.compose.material3.TextButton(onClick = { roomChangeFor = null }) { Text("Cancel") }
+                }
+            }
         )
     }
 

@@ -382,4 +382,35 @@ object ReminderContent {
         }
         return Built(title, festival ?: body, big, line?.id)
     }
+
+    // ------------------------------------------------------------ 🚶 leave now
+
+    fun leaveNow(c: ClassSchedule, travel: Int, classesToday: Int, prefs: AppPrefs): Built {
+        val where = if (c.room.isNotBlank()) " – Room ${room(c.room)}" else ""
+        val lines = when (prefs.messageStyle) {
+            MessageStyle.TENGLISH -> listOf(
+                "🚶 Ippude bayaluderu ra! ${c.course} ${c.startTimeText} ki$where.",
+                "🏃 $travel min lo college cheraali – ippude start avvu! First class ${c.course}.",
+                "🎒 Bag teeskoni bayaluderu, ${c.course} ${c.startTimeText} ki undi 😎"
+            )
+            MessageStyle.HINGLISH -> listOf(
+                "🚶 Abhi nikal bhai! ${c.course} ${c.startTimeText} pe$where.",
+                "🏃 $travel min mein college pahunchna hai – abhi chal! Pehli class ${c.course}.",
+                "🎒 Bag utha aur nikal, ${c.course} ${c.startTimeText} pe hai 😎"
+            )
+            else -> listOf(
+                "🚶 Time to leave! ${c.course} starts at ${c.startTimeText}$where.",
+                "🏃 It takes you about $travel min – leave now and walk in calm, not late.",
+                "🎒 Shoes on, bag packed: ${c.course} at ${c.startTimeText} 😎"
+            )
+        }
+        val body = lines.random()
+        return Built(
+            "🚶 Leave now – ${c.course} at ${c.startTimeText}",
+            body,
+            body + "\n\n📚 $classesToday class" + (if (classesToday == 1) "" else "es") + " today • first: ${c.course}" +
+                (if (c.room.isNotBlank()) "\n📍 Room ${room(c.room)}" else ""),
+            null
+        )
+    }
 }

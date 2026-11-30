@@ -30,6 +30,7 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         val id = inputData.getLong(ReminderScheduler.EXTRA_ID, 0L)
         val lead = inputData.getInt(ReminderScheduler.EXTRA_LEAD, 0)
         val prefs = AppSettings.get(applicationContext)
+        prefsForDay = prefs
         val now = LocalDateTime.now()
 
         when (kind) {
@@ -39,8 +40,12 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             ReminderScheduler.Kind.WEEKEND -> handleWeekend(prefs, now)
             ReminderScheduler.Kind.MORNING -> handleMorning(prefs, now)
             ReminderScheduler.Kind.TRAINING -> handleTraining(id, lead, prefs, now)
+            ReminderScheduler.Kind.LEAVE -> handleLeave(id, lead, prefs, now)
+            ReminderScheduler.Kind.VIBRATE_ON -> handleVibrate(id, true, prefs, now)
+            ReminderScheduler.Kind.VIBRATE_OFF -> handleVibrate(id, false, prefs, now)
         }
         NowNextWidget.requestUpdate(applicationContext)
+        NextClassPin.update(applicationContext)
         return Result.success()
     }
 
@@ -53,17 +58,21 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         }.sortedBy { it.startMinutes }
     }
 
+    private var prefsForDay: AppPrefs? = null
+
     private fun occurrenceDate(c: ClassSchedule, minuteOfDay: Int, now: LocalDateTime, lead: Int): LocalDate? =
         (0L..1L).map { now.toLocalDate().plusDays(it) }.firstOrNull { date ->
-            if (date.dayOfWeek.value != c.dayOfWeek) return@firstOrNull false
+            val day = prefsForDay?.let { ClassCalendar.timetableDay(date, it) } ?: date.dayOfWeek.value
+            if (day != c.dayOfWeek) return@firstOrNull false
             val target = date.atTime(minuteOfDay / 60, minuteOfDay % 60)
             val minutesUntil = Duration.between(now, target).toMinutes()
             minutesUntil in -10..(lead + 25).toLong()
         }
 
     private suspend fun handleClass(id: Long, lead: Int, prefs: AppPrefs, now: LocalDateTime) {
-        val c = db.scheduleDao().getById(id) ?: return
-        val date = occurrenceDate(c, c.startMinutes, now, lead)
+        val raw = db.scheduleDao().getById(id) ?: return
+        val date = occurrenceDate(raw, raw.startMinutes, now, lead)
+        val c = if (date != null) ClassCalendar.withRoom(raw, date, prefs) else raw
         if (date != null && prefs.remindersEnabled && lead in prefs.leadMinutes) {
             val todays = activeClassesOn(date, prefs)
             if (todays.any { it.id == c.id }) {
@@ -86,7 +95,7 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
                 )
             }
         }
-        ReminderScheduler.scheduleClass(applicationContext, c, prefs)
+        ReminderScheduler.scheduleClass(applicationContext, raw, prefs)
     }
 
     private suspend fun handleClassEnd(id: Long, prefs: AppPrefs, now: LocalDateTime) {
@@ -95,7 +104,7 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         if (date != null && prefs.classEndNudge) {
             val todays = activeClassesOn(date, prefs)
             if (todays.any { it.id == c.id }) {
-                val next = todays.firstOrNull { it.startMinutes >= c.endMinutes - 5 && it.id != c.id }
+                val next = todays.firstOrNull { it.startMinutes >= c.endMinutes - 5 && it.id != c.id }?.let { ClassCalendar.withRoom(it, date, prefs) }
                 val built = ReminderContent.classEnd(applicationContext, c, next, prefs)
                 val notifId = NotificationHelper.classEndId(c.id)
                 val epochDay = date.toEpochDay()
@@ -163,6 +172,56 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         )
     }
 
+    /** 🚶 Leave now – only before the day's first class. */
+    private suspend fun handleLeave(id: Long, lead: Int, prefs: AppPrefs, now: LocalDateTime) {
+        val raw = db.scheduleDao().getById(id) ?: return
+        val date = occurrenceDate(raw, raw.startMinutes, now, lead)
+        if (date != null && prefs.travelMinutes == lead && prefs.travelMinutes > 0) {
+            val todays = activeClassesOn(date, prefs)
+            if (todays.firstOrNull()?.id == raw.id) {
+                val c = ClassCalendar.withRoom(raw, date, prefs)
+                val built = ReminderContent.leaveNow(c, lead, todays.size, prefs)
+                NotificationHelper.post(
+                    applicationContext, NotificationHelper.classId(c.id) + 50_000, NotificationHelper.CH_CLASSES,
+                    built.title, built.body, built.bigText, group = NotificationHelper.GROUP_CLASSES,
+                    countdownTo = date.atStartOfDay(java.time.ZoneId.systemDefault()).plusMinutes(c.startMinutes.toLong()).toInstant().toEpochMilli()
+                )
+            }
+        }
+        ReminderScheduler.scheduleClass(applicationContext, raw, prefs)
+    }
+
+    /** 📳 Vibrate at class start, back to normal at the end (only if ClassVibe switched it). */
+    private suspend fun handleVibrate(id: Long, on: Boolean, prefs: AppPrefs, now: LocalDateTime) {
+        val c = db.scheduleDao().getById(id) ?: return
+        val date = occurrenceDate(c, if (on) c.startMinutes else c.endMinutes, now, 0)
+        if (date != null && prefs.vibrateInClass) {
+            val todays = activeClassesOn(date, prefs)
+            val audio = applicationContext.getSystemService(android.media.AudioManager::class.java)
+            try {
+                if (on && todays.any { it.id == c.id }) {
+                    if (audio.ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL) {
+                        audio.ringerMode = android.media.AudioManager.RINGER_MODE_VIBRATE
+                        AppSettings.update(applicationContext) { it[AppSettings.Keys.VIBRATE_BY_APP] = true }
+                    }
+                } else if (!on) {
+                    // Stay on vibrate if the next class starts within 15 minutes.
+                    val nextSoon = todays.any { it.id != c.id && it.startMinutes in c.endMinutes - 5..c.endMinutes + 15 }
+                    val byApp = AppSettings.raw(applicationContext)[AppSettings.Keys.VIBRATE_BY_APP] == true
+                    if (!nextSoon && byApp) {
+                        if (audio.ringerMode == android.media.AudioManager.RINGER_MODE_VIBRATE) {
+                            audio.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
+                        }
+                        AppSettings.update(applicationContext) { it[AppSettings.Keys.VIBRATE_BY_APP] = false }
+                    }
+                }
+            } catch (e: SecurityException) {
+                // Some phones need Do-Not-Disturb access to change the ringer – nothing we can do silently.
+            }
+        }
+        ReminderScheduler.scheduleClass(applicationContext, c, prefs)
+    }
+
     private suspend fun handleMorning(prefs: AppPrefs, now: LocalDateTime) {
         if (prefs.morningSummary) {
             val date = now.toLocalDate()
@@ -179,6 +238,23 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
                 )
             }
         }
+        // 📝 Exam week coming and no subject-wise exams yet → ask for the exam timetable (10, 5 and 2 days before).
+        try {
+            val days = com.classvibe.app.data.CalendarStore.load(applicationContext)?.days.orEmpty()
+            val prompt = com.classvibe.app.data.ExamTimetable.prompt(
+                days, db.examDao().getAll(), now.toLocalDate(), com.classvibe.app.ui.AppViewModel.CAL_EXAM_NOTE
+            )
+            val next = com.classvibe.app.data.CalendarPlan.build(days).exams
+                .filter { it.kind != com.classvibe.app.data.CalKind.EXAM_SUPPLY && it.from.isAfter(now.toLocalDate()) }.minByOrNull { it.from }
+            val inDays = next?.let { java.time.temporal.ChronoUnit.DAYS.between(now.toLocalDate(), it.from) }
+            if (prompt != null && inDays != null && inDays in setOf(10L, 5L, 2L)) {
+                NotificationHelper.post(
+                    applicationContext, 460_001, NotificationHelper.CH_EXAMS,
+                    "📝 Exam timetable out yet?", prompt.first, prompt.first + "\n\nOpen Exams → 📄 Upload exam timetable.",
+                    contentIntent = NotificationHelper.openAppIntent(applicationContext, tab = 2)
+                )
+            }
+        } catch (e: Exception) { /* never block the morning summary */ }
         ReminderScheduler.scheduleGlobal(applicationContext, prefs)
     }
 

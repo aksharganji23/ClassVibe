@@ -78,6 +78,8 @@ fun HomeScreen(
     downloadProgress: Int?,
     onOpenDownloads: () -> Unit = {},
     calendarHeadsUp: String? = null,
+    onHeadsUpClick: (() -> Unit)? = null,
+    onRoomChange: (ClassSchedule) -> Unit = {},
     notificationsEnabled: Boolean,
     exactAlarmsAllowed: Boolean,
     onEnableNotifications: () -> Unit,
@@ -128,9 +130,12 @@ fun HomeScreen(
                 Card(
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().then(if (onHeadsUpClick != null) Modifier.clickable(onClick = onHeadsUpClick) else Modifier)
                 ) {
-                    Text(msg, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.padding(16.dp))
+                    Text(
+                        msg + if (onHeadsUpClick != null) "\n👉 Tap to upload" else "",
+                        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.padding(16.dp)
+                    )
                 }
             }
         }
@@ -196,6 +201,7 @@ fun HomeScreen(
                             attendance = mark,
                             onMark = { s -> onMark(row.c, s) },
                             onAddExam = { onAddExamFor(row.c) },
+                            onRoomChange = { onRoomChange(row.c) },
                             modifier = Modifier.animateItem()
                         )
                     }

@@ -2,12 +2,13 @@ package com.classvibe.app.ui
 
 /** Shown once after each update in the "What's new" dialog. Keep in sync with CHANGELOG.md. */
 object ReleaseNotes {
-    const val CURRENT = """📅 Smart Semester
+    const val CURRENT = """🧭 Daily Helper
 
-📅 Upload your semester calendar – holidays, exam weeks & swapped days applied automatically
-🧭 New dock: perfect size, slide your finger to switch tabs
-🎒 Exam-day mode: time, room & what to carry in one notification
-☀️ Smarter morning summary with a "carry today" list
-🗣️ 470 new Tenglish & Hinglish messages for every reminder time
-💬 Send feedback + suggest a feature (Settings)"""
+📅 Calendar tab with "View original"
+📝 Upload your exam timetable → subject-wise exam reminders
+🚶 Leave-now reminder • 📳 vibrate during class • 📍 room changed today
+📌 Next class on the lock screen + ⚡ Quick Settings tile
+🗂️ Multiple timetables
+🧭 Dock: pages slide with your finger, vibration exactly on each tab
+📦 Much smaller app"""
 }

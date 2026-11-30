@@ -79,6 +79,39 @@ object CalendarTable {
         }
     }
 
+    private val LOOSE = Regex("""(\d{1,2})\s*[-/.,_]\s*(\d{1,2})\s*[-/.,_]\s*(\d{4}|\d{2})(?!\d)""")
+
+    /**
+     * Date from OCR text that may be glued to table lines or the day name:
+     * "03-12-2026|", "|O3-12-2026", "03-12-2026Thurs", "03 - 12 - 2026", "O3-l2-2O26".
+     */
+    fun looseDate(raw: String): LocalDate? {
+        parseDate(raw)?.let { return it }
+        // Fix the usual OCR digit look-alikes, but only next to digits/separators.
+        val fixed = StringBuilder()
+        val t = raw.replace(Regex("""[|!\[\]{}()"'`]"""), " ")
+        for (i in t.indices) {
+            val c = t[i]
+            val near = (i > 0 && (t[i - 1].isDigit() || t[i - 1] in "-/.")) || (i + 1 < t.length && (t[i + 1].isDigit() || t[i + 1] in "-/."))
+            fixed.append(
+                if (near) when (c) { 'O', 'o', 'Q', 'D' -> '0'; 'l', 'I', 'i', 'L' -> '1'; 'S', 's' -> '5'; 'B' -> '8'; 'Z', 'z' -> '2'; else -> c } else c
+            )
+        }
+        val m = LOOSE.find(fixed) ?: return null
+        val y = m.groupValues[3].let { if (it.length == 2) 2000 + it.toInt() else it.toInt() }
+        return try {
+            LocalDate.of(y, m.groupValues[2].toInt(), m.groupValues[1].toInt())
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** "Mon", "Tues", "Wednes", "THURSDAY", "Satur" → 1..7 (null if it isn't a day name). */
+    fun weekdayOf(raw: String): Int? {
+        val w = Regex("""(mon|tue|wed|thu|fri|sat|sun)""", RegexOption.IGNORE_CASE).find(raw)?.value?.lowercase() ?: return null
+        return listOf("mon", "tue", "wed", "thu", "fri", "sat", "sun").indexOf(w) + 1
+    }
+
     /** Excel stores dates as days since 30-Dec-1899. */
     fun excelSerial(v: String): LocalDate? {
         val d = v.toDoubleOrNull() ?: return null
@@ -112,7 +145,7 @@ object CalendarTable {
         for (r in start until grid.size) {
             val row = grid[r]
             val cell = row.getOrNull(dateCol)?.trim().orEmpty()
-            val date = parseDate(cell) ?: excelSerial(cell)
+            val date = excelSerial(cell) ?: looseDate(cell)
             if (date != null) {
                 if (currentDate != null && current != null) rows += CalRow(currentDate, current)
                 currentDate = date
@@ -162,7 +195,8 @@ object CalendarTable {
 
     private fun isHeaderLine(l: Line): Boolean {
         val t = l.words.map { it.text.lowercase().trim(':', '.') }
-        return "date" in t && ("day" in t || "description" in t || "event" in t || "events" in t || "particulars" in t)
+        return "date" in t && ("day" in t || "description" in t || "event" in t || "events" in t || "particulars" in t ||
+            "subject" in t || "course" in t || "session" in t || "time" in t || "code" in t || "paper" in t || "exam" in t)
     }
 
     fun fromWords(words: List<PosWord>): CalTable? {
@@ -172,36 +206,49 @@ object CalendarTable {
         val header = headerLines.firstOrNull() ?: return null
         val headerPhrases = phrases(header)
         val headers = headerPhrases.map { p -> p.joinToString(" ") { it.text } }
-        val headerStarts = headerPhrases.map { it.first().x }
-        val headerEnds = headerPhrases.map { it.last().right }
-        val h = header.words.map { it.h }.average().toFloat()
-
-        // Where do cells really start? Column text is usually left-aligned while headers are centred,
-        // so cluster the starting x of every phrase in the data and snap each header to its cluster.
         val dataLines = all.filter { l -> headerLines.none { it === l } }
-        val starts = dataLines.flatMap { l -> phrases(l).map { it.first().x } }.sorted()
-        val clusters = mutableListOf<MutableList<Float>>()
-        for (x in starts) {
-            if (clusters.isEmpty() || x - clusters.last().last() > h * 0.8f) clusters += mutableListOf(x) else clusters.last() += x
+
+        // Column edges per page: every page repeats the header, but the table can sit a few points
+        // left/right (and photos differ completely), so each page uses its own header + its own text.
+        fun layoutFor(hl: Line, lines: List<Line>): List<Float> {
+            val ph = phrases(hl).let { if (it.size == headerPhrases.size) it else headerPhrases }
+            val hStarts = ph.map { it.first().x }
+            val hEnds = ph.map { it.last().right }
+            val h = hl.words.map { it.h }.average().toFloat()
+            val starts = lines.flatMap { l -> phrases(l).map { it.first().x } }.sorted()
+            val clusters = mutableListOf<MutableList<Float>>()
+            for (x in starts) {
+                if (clusters.isEmpty() || x - clusters.last().last() > h * 0.8f) clusters += mutableListOf(x) else clusters.last() += x
+            }
+            val minHits = if (lines.size >= 12) 3 else 2
+            val strong = clusters.filter { it.size >= minHits }.map { it.first() }
+            return hStarts.mapIndexed { i, hs ->
+                val prevEnd = if (i == 0) Float.NEGATIVE_INFINITY else hEnds[i - 1]
+                strong.filter { it > prevEnd - h * 0.2f && it <= hs + h * 0.5f }.minOrNull() ?: hs
+            }
         }
-        val strong = clusters.filter { it.size >= 3 }.map { it.first() }
-        val colLeft = headerStarts.mapIndexed { i, hs ->
-            val prevEnd = if (i == 0) Float.NEGATIVE_INFINITY else headerEnds[i - 1]
-            // Leftmost strong cluster between the previous header's end and this header's start (+ a little).
-            strong.filter { it > prevEnd - h * 0.2f && it <= hs + h * 0.5f }.minOrNull() ?: hs
+        val pageHeader = headerLines.groupBy { it.page }.mapValues { (_, ls) -> ls.minBy { it.y } }
+        val layouts = dataLines.groupBy { it.page }.mapValues { (page, ls) ->
+            val hl = pageHeader[page] ?: header
+            // Don't mix positions from pages with a different header layout.
+            layoutFor(hl, ls.filter { it.y > hl.y || hl.page != page })
         }
+        val h = header.words.map { it.h }.average().toFloat()
         fun columnOf(w: PosWord): Int {
+            val colLeft = layouts[w.page] ?: layoutFor(header, dataLines)
             var col = 0
             for (i in colLeft.indices) if (w.x + h * 0.3f >= colLeft[i]) col = i
             return col
         }
 
         val dateCol = headers.indexOfFirst { it.lowercase().startsWith("date") }.coerceAtLeast(0)
+        val dayCol = headers.indexOfFirst { it.lowercase().trim() == "day" || it.lowercase().trim() == "days" }
         val rows = mutableListOf<CalRow>()
         var current: MutableList<StringBuilder>? = null
         var currentDate: LocalDate? = null
         for (l in dataLines) {
-            if (l.y < header.y && l.page == header.page) continue // title block above the table
+            val ph = pageHeader[l.page]
+            if (ph != null && l.y < ph.y) continue // title block / repeated header area above the table
             val cells = List(headers.size) { StringBuilder() }
             l.words.forEach { w ->
                 val c = columnOf(w)
@@ -209,17 +256,46 @@ object CalendarTable {
                 cells[c].append(w.text)
             }
             val firstWord = l.words.first()
-            val date = parseDate(cells[dateCol].toString().split(' ').firstOrNull().orEmpty()) ?: parseDate(firstWord.text)
-            if (date != null && columnOf(firstWord) <= dateCol + 1) {
-                if (currentDate != null && current != null) rows += CalRow(currentDate, current.map { it.toString().trim() })
-                currentDate = date
-                current = cells.map { StringBuilder(it) }.toMutableList()
-            } else if (current != null) {
+            val firstCol = columnOf(firstWord)
+            // A new row starts with something in the Date column (or a date glued to the day name).
+            val dateText = (cells[dateCol].toString() + " " + (if (dayCol >= 0) cells[dayCol].toString() else "")).trim()
+            val dayText = if (dayCol >= 0) cells[dayCol].toString() else dateText
+            val parsed = if (firstCol <= maxOf(dateCol, dayCol)) looseDate(dateText) ?: looseDate(firstWord.text) else null
+            val digits = cells[dateCol].count { it.isDigit() }
+            // Date lost completely but the Day column says "Tue" right after a Monday row → still a new row.
+            val dayOnly = dayCol >= 0 && firstCol <= dayCol && currentDate != null && firstWord.text.none { it.isDigit() } &&
+                weekdayOf(firstWord.text) == currentDate!!.plusDays(1).dayOfWeek.value && firstWord.text.length <= 10
+            val startsRow = firstCol <= dateCol && (parsed != null || digits >= 4) ||
+                (parsed != null && firstCol <= maxOf(dateCol, dayCol)) || dayOnly
+            if (startsRow) {
+                val expected = currentDate?.plusDays(1)
+                val wd = weekdayOf(dayText)
+                val date = when {
+                    parsed == null -> expected                      // unreadable date → calendars go day by day
+                    expected == null -> parsed
+                    parsed == expected -> parsed
+                    // OCR misread (e.g. 08 ↔ 03): trust the day name + continuity
+                    wd != null && wd == expected.dayOfWeek.value && parsed.dayOfWeek.value != wd -> expected
+                    parsed.isAfter(currentDate) || parsed.year != currentDate!!.year -> parsed
+                    wd != null && wd == expected.dayOfWeek.value -> expected
+                    else -> parsed
+                }
+                if (date != null) {
+                    if (currentDate != null && current != null) rows += CalRow(currentDate, current.map { it.toString().trim() })
+                    currentDate = date
+                    current = cells.map { StringBuilder(it) }.toMutableList()
+                    current[dateCol].clear(); current[dateCol].append(date.format(DateTimeFormatter.ofPattern("dd-MM-yyyy")))
+                    continue
+                }
+            }
+            if (current != null) {
                 cells.forEachIndexed { i, sb -> if (sb.isNotEmpty()) { if (current!![i].isNotEmpty()) current!![i].append(' '); current!![i].append(sb) } }
             }
         }
         if (currentDate != null && current != null) rows += CalRow(currentDate, current.map { it.toString().trim() })
-        return if (rows.isEmpty()) null else CalTable(headers, rows.distinctBy { it.date }.sortedBy { it.date })
+        // Same date twice (OCR noise): keep the one with more text.
+        val unique = rows.groupBy { it.date }.map { (_, rs) -> rs.maxBy { r -> r.cells.sumOf { it.length } } }
+        return if (unique.isEmpty()) null else CalTable(headers, unique.sortedBy { it.date })
     }
 }
 

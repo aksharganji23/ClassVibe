@@ -105,7 +105,8 @@ object UpdateChecker {
     val websiteUrl: String get() = "https://${owner.lowercase()}.github.io/$repoName/"
 
     /** Standard asset names produced by .github/workflows/release.yml. */
-    fun apkNameFor(tag: String) = "ClassVibe-$tag.apk"
+    /** Each edition updates to the same edition: ClassVibe-v1.9.0.apk or ClassVibe-OneTap-v1.9.0.apk. */
+    fun apkNameFor(tag: String) = if (com.classvibe.app.BuildConfig.ONE_TAP) "ClassVibe-OneTap-$tag.apk" else "ClassVibe-$tag.apk"
 
     private val current: Semver get() = Semver.parse(BuildConfig.VERSION_NAME) ?: Semver(0, 0, 0, "")
 
@@ -180,7 +181,9 @@ object UpdateChecker {
         var best: Pair<Semver, UpdateInfo>? = null
         for (r in candidates) {
             val tag = r.optString("tag")
-            val apkUrl = r.optString("apk_url")
+            // One-tap edition follows its own APK (if that release has one).
+            val p = if (com.classvibe.app.BuildConfig.ONE_TAP && r.optString("onetap_apk_url").isNotBlank()) "onetap_" else ""
+            val apkUrl = r.optString(p + "apk_url")
             if (tag.isBlank() || apkUrl.isBlank()) continue
             val v = Semver.parse(tag) ?: continue
             if (v <= current) continue
@@ -189,11 +192,11 @@ object UpdateChecker {
                 title = r.optString("title").ifBlank { tag },
                 notes = r.optString("notes"),
                 apkUrl = apkUrl,
-                apkName = r.optString("apk_name").ifBlank { apkNameFor(tag) },
-                shaUrl = r.optString("sha_url").ifBlank { null },
+                apkName = r.optString(p + "apk_name").ifBlank { apkNameFor(tag) },
+                shaUrl = r.optString(p + "sha_url").ifBlank { null },
                 pageUrl = r.optString("page_url"),
                 prerelease = r.optBoolean("prerelease"),
-                sha256 = r.optString("sha256").ifBlank { null }
+                sha256 = r.optString(p + "sha256").ifBlank { null }
             )
             if (best == null || v > best.first) best = v to info
         }
@@ -230,16 +233,14 @@ object UpdateChecker {
                 val version = Semver.parse(tag) ?: continue
                 if (version <= current) continue
                 val assets = r.optJSONArray("assets") ?: JSONArray()
-                var apk: JSONObject? = null
-                var sha: JSONObject? = null
-                for (a in 0 until assets.length()) {
-                    val asset = assets.getJSONObject(a)
-                    val name = asset.getString("name")
-                    // Prefer the versioned file (ClassVibe-v1.3.0.apk); old releases also had a plain ClassVibe.apk.
-                    if (name.endsWith(".apk") && (apk == null || name != "ClassVibe.apk")) apk = asset
-                    if (name.endsWith(".sha256")) sha = asset
+                val all = (0 until assets.length()).map { assets.getJSONObject(it) }
+                val apks = all.filter { it.getString("name").endsWith(".apk") }
+                val mine = apks.filter { ("OneTap" in it.getString("name")) == com.classvibe.app.BuildConfig.ONE_TAP }.ifEmpty {
+                    apks.filter { "OneTap" !in it.getString("name") }
                 }
-                apk ?: continue
+                // Prefer the versioned file (ClassVibe-v1.3.0.apk); old releases also had a plain ClassVibe.apk.
+                val apk = mine.firstOrNull { it.getString("name") != "ClassVibe.apk" } ?: mine.firstOrNull() ?: continue
+                val sha = all.firstOrNull { it.getString("name") == apk.getString("name") + ".sha256" }
                 val info = UpdateInfo(
                     tag = tag,
                     title = r.optString("name").ifBlank { tag },

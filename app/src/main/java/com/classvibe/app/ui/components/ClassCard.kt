@@ -75,7 +75,8 @@ fun ClassCard(
     attendance: AttendanceStatus? = null,
     onMark: ((AttendanceStatus?) -> Unit)? = null,
     onAddExam: (() -> Unit)? = null,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    onRoomChange: (() -> Unit)? = null
 ) {
     val accent = courseColor(schedule.course)
     val cancelled = attendance == AttendanceStatus.CANCELLED || status == ClassStatus.CANCELLED
@@ -101,7 +102,7 @@ fun ClassCard(
                     Text(schedule.timeRangeText, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.weight(1f))
                     if (effectiveStatus != null) StatusBadge(effectiveStatus)
-                    if (onMark != null || onAddExam != null) CardMenu(cancelled, onMark, onAddExam)
+                    if (onMark != null || onAddExam != null || onRoomChange != null) CardMenu(cancelled, onMark, onAddExam, onRoomChange)
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -164,7 +165,7 @@ fun ClassCard(
 }
 
 @Composable
-private fun CardMenu(cancelled: Boolean, onMark: ((AttendanceStatus?) -> Unit)?, onAddExam: (() -> Unit)?) {
+private fun CardMenu(cancelled: Boolean, onMark: ((AttendanceStatus?) -> Unit)?, onAddExam: (() -> Unit)?, onRoomChange: (() -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.size(32.dp)) {
@@ -177,6 +178,9 @@ private fun CardMenu(cancelled: Boolean, onMark: ((AttendanceStatus?) -> Unit)?,
                 } else {
                     DropdownMenuItem(text = { Text("🚫 Class cancelled today") }, onClick = { onMark(AttendanceStatus.CANCELLED); open = false })
                 }
+            }
+            if (onRoomChange != null) {
+                DropdownMenuItem(text = { Text("📍 Room changed today") }, onClick = { onRoomChange(); open = false })
             }
             if (onAddExam != null) {
                 DropdownMenuItem(text = { Text("📝 Add exam for this subject") }, onClick = { onAddExam(); open = false })

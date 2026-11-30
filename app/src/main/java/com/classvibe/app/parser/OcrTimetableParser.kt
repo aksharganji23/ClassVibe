@@ -176,8 +176,12 @@ object OcrTimetableParser {
 
     private data class Single(val drafts: List<ClassDraft>, val display: Bitmap, val raw: String, val layout: String?)
 
-    private suspend fun recognize(recognizer: TextRecognizer, bitmap: Bitmap): Text =
+    private suspend fun recognize(recognizer: TextRecognizer, bitmap: Bitmap): Text = try {
         recognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
+    } catch (e: com.google.mlkit.common.MlKitException) {
+        // Model comes from Google Play services (smaller app) – downloaded once after install.
+        throw IllegalStateException(com.classvibe.app.data.CalendarReader.MODEL_MSG, e)
+    }
 
     private suspend fun parseOne(recognizer: TextRecognizer, original: Bitmap, imageIndex: Int, known: KnownData): Single {
         var color = ImagePreprocessor.upscaleIfSmall(original)

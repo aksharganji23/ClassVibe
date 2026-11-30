@@ -171,6 +171,25 @@ fun SettingsScreen(
                 SwitchRow("Class-ending nudge", "5 min before a class ends: what's next, other-block alert, attendance buttons", prefs.classEndNudge, vm::setClassEndNudge)
                 SwitchRow("Morning summary", "Today's classes + exam countdowns", prefs.morningSummary, vm::setMorningSummary)
                 if (prefs.morningSummary) TimeSelect("Morning summary time", prefs.morningSummaryMinutes, vm::setMorningTime)
+                HorizontalDivider()
+                // 🧭 Daily helpers
+                val travelOptions = listOf(0) + com.classvibe.app.notifications.ReminderScheduler.TRAVEL_OPTIONS
+                fun travelLabel(m: Int) = if (m == 0) "Off" else "$m min before my first class"
+                SelectField(
+                    "🚶 Leave-now reminder", travelLabel(prefs.travelMinutes), travelOptions.map(::travelLabel),
+                    { picked -> vm.setTravelMinutes(travelOptions.firstOrNull { travelLabel(it) == picked } ?: 0) },
+                    Modifier.fillMaxWidth()
+                )
+                Text(
+                    "Set how long it takes you to reach college – you'll get \"🚶 Leave now\" before the day's first class.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                SwitchRow("📳 Vibrate during class", "Phone goes on vibrate when a class starts and back to normal after", prefs.vibrateInClass, vm::setVibrateInClass)
+                SwitchRow("📌 Next class on lock screen", "A quiet pinned notification: now / next class and room", prefs.pinNextClass, vm::setPinNextClass)
+                Text(
+                    "Tip: add the ⚡ \"Next class\" tile – swipe down twice, tap ✏️ and drag it in.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 OutlinedButton(onClick = { vm.sendTestNotification(com.classvibe.app.ui.AppViewModel.TestKind.CLASS) }) { Text("🔔 Send a test class reminder") }
                 Text(
                     "Tip: the 🔔 at the top tests whatever tab you're on – next class, next exam, attendance or training.",
@@ -291,6 +310,57 @@ fun SettingsScreen(
                 }
                 HolidayAdder(onAdd = vm::addHoliday)
                 OutlinedButton(onClick = { vm.pauseToday() }) { Text("⏸️ Pause class reminders today") }
+            }
+        }
+
+        // ------------------------------------------------ Timetables
+        item {
+            val names by vm.timetables.collectAsState()
+            androidx.compose.runtime.LaunchedEffect(prefs.activeTimetable) { vm.refreshTimetables() }
+            var newName by remember { mutableStateOf<String?>(null) }
+            var renaming by remember { mutableStateOf<String?>(null) }
+            SectionCard("🗂️ Timetables", "Using: ${prefs.activeTimetable}") {
+                Text(
+                    "Keep more than one timetable – next semester, lab batch A/B, a friend's – and switch any time. Attendance stays with each one.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                names.forEach { n ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(selected = n == prefs.activeTimetable, onClick = { vm.switchTimetable(n) })
+                        Column(Modifier.weight(1f)) {
+                            Text(n, style = MaterialTheme.typography.bodyLarge)
+                            if (n != prefs.activeTimetable) Text("${vm.timetableSize(n)} classes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(onClick = { renaming = n }) { Text("Rename") }
+                        if (n != prefs.activeTimetable) TextButton(onClick = { vm.deleteTimetable(n) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                    }
+                }
+                OutlinedButton(onClick = { newName = "" }) { Text("＋ New timetable") }
+            }
+            newName?.let { cur ->
+                var t by remember { mutableStateOf(cur) }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { newName = null },
+                    title = { Text("New timetable") },
+                    text = {
+                        Column {
+                            Text("Your current timetable is saved as \"${prefs.activeTimetable}\". The new one starts empty – import it next.")
+                            androidx.compose.material3.OutlinedTextField(t, { t = it.take(40) }, label = { Text("Name, e.g. Sem 4") }, singleLine = true)
+                        }
+                    },
+                    confirmButton = { TextButton(enabled = t.isNotBlank() && t.trim() !in names, onClick = { vm.switchTimetable(t); newName = null }) { Text("Create & switch") } },
+                    dismissButton = { TextButton(onClick = { newName = null }) { Text("Cancel") } }
+                )
+            }
+            renaming?.let { from ->
+                var t by remember(from) { mutableStateOf(from) }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { renaming = null },
+                    title = { Text("Rename timetable") },
+                    text = { androidx.compose.material3.OutlinedTextField(t, { t = it.take(40) }, singleLine = true) },
+                    confirmButton = { TextButton(enabled = t.isNotBlank(), onClick = { vm.renameTimetable(from, t); renaming = null }) { Text("Save") } },
+                    dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } }
+                )
             }
         }
 
@@ -452,9 +522,13 @@ fun SettingsScreen(
                 }, modifier = Modifier.fillMaxWidth()) { Text("📤 Share timetable") }
                 HorizontalDivider()
                 SwitchRow(
-                    "Phone cloud backup",
-                    "Let Android back up ClassVibe data to your Google account (restored when you set up a new phone)",
+                    "☁️ Automatic Google Drive backup",
+                    "Android backs up ClassVibe to your Google Drive about once a day (on Wi-Fi + charging) and restores it on a new phone",
                     cloudBackup, vm::setCloudBackup
+                )
+                Text(
+                    "Check it in Settings → Google → Backup on your phone. For an extra copy, tap ⬆️ Export full backup and pick Google Drive in the save screen.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -462,9 +536,26 @@ fun SettingsScreen(
         // ------------------------------------------------ Updates & data
         item {
             SectionCard("⬆️ Updates & data", "Version ${BuildConfig.VERSION_NAME}") {
-                SwitchRow("Check for updates", "On app open + 3× a day. Only contacts GitHub.", prefs.updateChecks, vm::setUpdateChecks)
+                SwitchRow("Check for updates", "On app open + every 6 hours. Only contacts GitHub.", prefs.updateChecks, vm::setUpdateChecks)
                 SwitchRow("Beta updates", "Get pre-release versions early", prefs.betaUpdates, vm::setBetaUpdates)
                 Button(onClick = { vm.checkForUpdates(manual = true) }) { Text("Check for updates now") }
+                // Which edition is installed, and how to switch (same app & data – just install the other APK).
+                val oneTap = BuildConfig.ONE_TAP
+                Text(
+                    if (oneTap) "⚡ One-tap edition – updates install by themselves and the app reopens."
+                    else "🛡️ Standard edition – updates are checked, then you tap Update in Downloads (no Play Protect warnings).",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (oneTap && !com.classvibe.app.update.SelfInstaller.canInstall(context)) {
+                    OutlinedButton(onClick = { com.classvibe.app.update.SelfInstaller.openPermissionScreen(context) }) {
+                        Text("⚡ Allow one-tap updates")
+                    }
+                }
+                TextButton(onClick = {
+                    context.startActivity(
+                        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/${BuildConfig.GITHUB_REPO}/releases/latest"))
+                    )
+                }) { Text(if (oneTap) "Switch to the standard edition" else "Get the ⚡ One-tap edition (may show a Play Protect warning)") }
                 updateStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 if (!UpdateChecker.isConfigured) {
                     Text("ℹ️ This build has no GitHub repo configured (debug build or local build). See GUIDE.md.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

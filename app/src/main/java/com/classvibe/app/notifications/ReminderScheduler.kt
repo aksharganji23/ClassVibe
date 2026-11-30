@@ -34,7 +34,10 @@ import java.util.concurrent.TimeUnit
 object ReminderScheduler {
 
     // New kinds go at the END: the ordinal is part of each alarm's request code.
-    enum class Kind { CLASS, CLASS_END, EXAM, WEEKEND, MORNING, TRAINING }
+    enum class Kind { CLASS, CLASS_END, EXAM, WEEKEND, MORNING, TRAINING, LEAVE, VIBRATE_ON, VIBRATE_OFF }
+
+    /** "Leave now" travel-time options (minutes). */
+    val TRAVEL_OPTIONS = listOf(10, 15, 20, 25, 30, 40, 45, 60, 75, 90, 120)
 
     /** Training alarm "lead" values: evening before, and N minutes before it starts. */
     const val TRAINING_EVENING = 1
@@ -81,11 +84,15 @@ object ReminderScheduler {
     }
 
     /** Next moment strictly after [now] that is [offsetMinutes] before [minuteOfDay] on the class's weekday. */
-    fun nextOccurrence(c: ClassSchedule, minuteOfDay: Int, offsetMinutes: Int, now: LocalDateTime = LocalDateTime.now()): LocalDateTime {
+    fun nextOccurrence(
+        c: ClassSchedule, minuteOfDay: Int, offsetMinutes: Int, now: LocalDateTime = LocalDateTime.now(), prefs: AppPrefs? = null
+    ): LocalDateTime {
         val today = now.toLocalDate()
         for (offset in 0L..14L) {
             val date = today.plusDays(offset)
-            if (date.dayOfWeek.value != c.dayOfWeek) continue
+            // Swapped working days (calendar: "Saturday follows Monday") count too.
+            val day = if (prefs != null) com.classvibe.app.data.ClassCalendar.timetableDay(date, prefs) else date.dayOfWeek.value
+            if (day != c.dayOfWeek) continue
             val at = date.atTime(minuteOfDay / 60, minuteOfDay % 60).minusMinutes(offsetMinutes.toLong())
             if (at.isAfter(now)) return at
         }
@@ -101,12 +108,27 @@ object ReminderScheduler {
         if (!p.remindersEnabled) return
         p.leadMinutes.forEach { lead ->
             pendingIntent(context, Kind.CLASS, c.id, lead, PendingIntent.FLAG_UPDATE_CURRENT)?.let {
-                setAlarm(context, nextOccurrence(c, c.startMinutes, lead), it)
+                setAlarm(context, nextOccurrence(c, c.startMinutes, lead, prefs = p), it)
             }
         }
         if (p.classEndNudge && c.endMinutes - c.startMinutes > 10) {
             pendingIntent(context, Kind.CLASS_END, c.id, 5, PendingIntent.FLAG_UPDATE_CURRENT)?.let {
-                setAlarm(context, nextOccurrence(c, c.endMinutes, 5), it)
+                setAlarm(context, nextOccurrence(c, c.endMinutes, 5, prefs = p), it)
+            }
+        }
+        // 🚶 Leave now (the worker only shows it for the day's first class).
+        if (p.travelMinutes > 0) {
+            pendingIntent(context, Kind.LEAVE, c.id, p.travelMinutes, PendingIntent.FLAG_UPDATE_CURRENT)?.let {
+                setAlarm(context, nextOccurrence(c, c.startMinutes, p.travelMinutes, prefs = p), it)
+            }
+        }
+        // 📳 Vibrate during class – these start/end alarms also keep the 📌 lock-screen pin exact.
+        if (p.vibrateInClass || p.pinNextClass) {
+            pendingIntent(context, Kind.VIBRATE_ON, c.id, 0, PendingIntent.FLAG_UPDATE_CURRENT)?.let {
+                setAlarm(context, nextOccurrence(c, c.startMinutes, 0, prefs = p), it)
+            }
+            pendingIntent(context, Kind.VIBRATE_OFF, c.id, 0, PendingIntent.FLAG_UPDATE_CURRENT)?.let {
+                setAlarm(context, nextOccurrence(c, c.endMinutes, 0, prefs = p), it)
             }
         }
     }
@@ -114,6 +136,9 @@ object ReminderScheduler {
     fun cancelClass(context: Context, c: ClassSchedule) {
         AppSettings.LEAD_OPTIONS.forEach { cancelAlarm(context, Kind.CLASS, c.id, it) }
         cancelAlarm(context, Kind.CLASS_END, c.id, 5)
+        TRAVEL_OPTIONS.forEach { cancelAlarm(context, Kind.LEAVE, c.id, it) }
+        cancelAlarm(context, Kind.VIBRATE_ON, c.id, 0)
+        cancelAlarm(context, Kind.VIBRATE_OFF, c.id, 0)
     }
 
     // ---------------- exams ----------------

@@ -25,6 +25,12 @@
     document.getElementById("meta").textContent = "Free • Android 8.0+" + mb + date + " • " + r.apk_name;
     document.getElementById("ver").textContent = "Latest: " + r.tag;
     if (r.page_url) document.getElementById("notes").href = r.page_url;
+    var one = document.getElementById("onetap");
+    if (one && r.onetap_apk_url) {
+      one.href = r.onetap_apk_url;
+      one.setAttribute("download", r.onetap_apk_name);
+      one.style.display = "inline";
+    }
     return true;
   }
 
@@ -33,11 +39,14 @@
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (rel) {
         if (!rel) return;
-        var apk = (rel.assets || []).filter(function (a) { return /\.apk$/.test(a.name) && a.name !== "ClassVibe.apk"; })[0];
+        var apks = (rel.assets || []).filter(function (a) { return /\.apk$/.test(a.name) && a.name !== "ClassVibe.apk"; });
+        var apk = apks.filter(function (a) { return a.name.indexOf("OneTap") < 0; })[0];
+        var one = apks.filter(function (a) { return a.name.indexOf("OneTap") >= 0; })[0];
         if (!apk) return;
         show({
           tag: rel.tag_name, apk_url: apk.browser_download_url, apk_name: apk.name,
-          size: apk.size, published: rel.published_at, page_url: rel.html_url
+          size: apk.size, published: rel.published_at, page_url: rel.html_url,
+          onetap_apk_url: one ? one.browser_download_url : null, onetap_apk_name: one ? one.name : null
         });
       });
   }

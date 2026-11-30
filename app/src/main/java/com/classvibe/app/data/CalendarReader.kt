@@ -29,6 +29,10 @@ object CalendarReader {
 
     class Unreadable(msg: String) : Exception(msg)
 
+    /** The text reader comes from Google Play services and is downloaded once after install. */
+    const val MODEL_MSG = "The text reader is still being set up by Google Play services. Connect to the internet, wait a minute and try again " +
+        "(only needed once). Excel/CSV files work right away."
+
     suspend fun read(context: Context, uri: Uri, onProgress: (String) -> Unit = {}): CalTable = withContext(Dispatchers.IO) {
         val cr = context.contentResolver
         val mime = cr.getType(uri).orEmpty().lowercase()
@@ -88,7 +92,11 @@ object CalendarReader {
         try {
             pages.forEachIndexed { i, bmp ->
                 onProgress("Reading page ${i + 1} of ${pages.size}…")
-                val text = recognizer.process(InputImage.fromBitmap(bmp, 0)).await()
+                val text = try {
+                    recognizer.process(InputImage.fromBitmap(bmp, 0)).await()
+                } catch (e: com.google.mlkit.common.MlKitException) {
+                    throw Unreadable(MODEL_MSG)
+                }
                 for (block in text.textBlocks) for (line in block.lines) for (el in line.elements) {
                     val b = el.boundingBox ?: continue
                     out += PosWord(el.text, b.left.toFloat(), b.top.toFloat(), b.width().toFloat(), b.height().toFloat(), i)
@@ -244,5 +252,49 @@ object CalendarStore {
         null
     }
 
-    fun clear(context: Context) { file(context).delete() }
+    fun clear(context: Context) {
+        file(context).delete()
+        File(context.filesDir, "calendar").deleteRecursively()
+    }
+
+    // ------------------------------------------------------------------ the original file ("View original")
+
+    private fun dir(context: Context) = File(context.filesDir, "calendar").apply { mkdirs() }
+
+    /** Keeps a private copy of the picked file while it's being reviewed. */
+    fun keepPending(context: Context, uri: Uri) {
+        val cr = context.contentResolver
+        val mime = cr.getType(uri).orEmpty().ifBlank { "application/octet-stream" }
+        val ext = when {
+            "pdf" in mime -> "pdf"
+            "spreadsheetml" in mime -> "xlsx"
+            "csv" in mime || "comma" in mime -> "csv"
+            "png" in mime -> "png"
+            mime.startsWith("image/") -> "jpg"
+            else -> uri.lastPathSegment?.substringAfterLast('.', "bin")?.take(5) ?: "bin"
+        }
+        dir(context).listFiles()?.filter { it.name.startsWith("pending.") }?.forEach { it.delete() }
+        cr.openInputStream(uri)?.use { input -> File(dir(context), "pending.$ext").outputStream().use { input.copyTo(it) } }
+        File(dir(context), "pending.mime").writeText(mime)
+    }
+
+    /** Saving the calendar makes the pending copy the original. */
+    fun commitOriginal(context: Context) {
+        val d = dir(context)
+        val pending = d.listFiles()?.firstOrNull { it.name.startsWith("pending.") && it.name != "pending.mime" } ?: return
+        d.listFiles()?.filter { it.name.startsWith("original.") }?.forEach { it.delete() }
+        pending.renameTo(File(d, "original." + pending.extension))
+        File(d, "pending.mime").takeIf { it.exists() }?.renameTo(File(d, "original.mime"))
+    }
+
+    /** The original calendar file and its MIME type, or null. */
+    fun original(context: Context): Pair<File, String>? {
+        val d = File(context.filesDir, "calendar")
+        val f = d.listFiles()?.firstOrNull { it.name.startsWith("original.") && it.name != "original.mime" } ?: return null
+        val mime = File(d, "original.mime").takeIf { it.exists() }?.readText()?.ifBlank { null } ?: when (f.extension) {
+            "pdf" -> "application/pdf"; "png" -> "image/png"; "jpg" -> "image/jpeg"; "csv" -> "text/csv"
+            "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; else -> "application/octet-stream"
+        }
+        return f to mime
+    }
 }

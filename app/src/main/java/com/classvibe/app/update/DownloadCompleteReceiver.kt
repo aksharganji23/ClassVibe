@@ -26,7 +26,20 @@ class DownloadCompleteReceiver : BroadcastReceiver() {
                 val problem = UpdateChecker.verify(context, info)
                 if (problem == null) {
                     val file = UpdateChecker.downloadedFile(context, info)
-                    // ClassVibe doesn't install apps itself (that's what Play Protect blocks) –
+                    // ⚡ One-tap edition (with permission): install straight away and reopen.
+                    if (SelfInstaller.canInstall(context)) {
+                        try {
+                            NotificationHelper.post(
+                                context, NotificationHelper.ID_UPDATE, NotificationHelper.CH_UPDATES,
+                                "⚡ Installing ClassVibe ${info.tag}…", "Safety-checked ✔️ – the app reopens in a moment."
+                            )
+                            SelfInstaller.install(context, file)
+                            return@launch
+                        } catch (e: Exception) {
+                            // fall through to the Downloads route
+                        }
+                    }
+                    // Standard edition: ClassVibe doesn't install apps itself (that's what Play Protect blocks) –
                     // it puts the verified file in Downloads/ClassVibe and Android's installer does the rest.
                     val saved = UpdateFiles.saveToDownloads(context, file, info.apkName)
                     NotificationHelper.post(

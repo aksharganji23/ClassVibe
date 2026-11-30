@@ -14,7 +14,8 @@ An offline Android timetable that reminds you before every class – with jokes.
 ## What is ClassVibe?
 
 - 🔔 **Funny class reminders** – 1000+ lines in 6 styles (incl. Tenglish & Hinglish), written for every reminder time.
-- 📅 **Semester calendar import** – upload your college's academic calendar; holidays, exam weeks and swapped days are applied automatically.
+- 📅 **Semester calendar & exam timetable** – upload your college's academic calendar and exam schedule; holidays, exam weeks and subject-wise exam reminders are set up for you.
+- 🧭 **Daily helpers** – "leave now" reminder, vibrate during class, room-change for the day, next class on the lock screen and a Quick Settings tile.
 - 📸 **Import your timetable** from a screenshot, photo or CSV – read on your phone, nothing uploaded.
 - 📝 **Exam planner** with countdown reminders, plus weekend prep.
 - 📊 **Attendance & bunk planner** – know exactly how many classes you can skip and stay above 75%.
@@ -34,6 +35,8 @@ Requires **Android 8.0+**. Free.
 3. If asked, allow **Install unknown apps** for your browser / Files app.
 4. If Play Protect warns about an unknown developer: **More details → Install anyway**.
 5. Open ClassVibe → import your timetable → done. 🎉
+
+**Two editions (same app, switch any time):** `ClassVibe-vX.Y.Z.apk` (recommended – no Play Protect warnings) and `ClassVibe-OneTap-vX.Y.Z.apk` (installs its own updates in one tap; Play Protect may warn once).
 
 **Updates:** ClassVibe tells you when a new version is out. Tap **Update** → it downloads and safety-checks the file → tap **Open Downloads** → tap the APK → **Update**. Your data is kept.
 
