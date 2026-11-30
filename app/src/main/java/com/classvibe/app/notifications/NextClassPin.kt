@@ -29,7 +29,8 @@ object NextClass {
         private fun room(c: ClassSchedule) = if (c.room.isNotBlank()) " · Room ${c.room}" else ""
     }
 
-    suspend fun compute(context: Context, prefs: AppPrefs = AppSettings.get(context), at: LocalDateTime = LocalDateTime.now()): Info {
+    suspend fun compute(context: Context, prefsOrNull: AppPrefs? = null, at: LocalDateTime = LocalDateTime.now()): Info {
+        val prefs = prefsOrNull ?: AppSettings.get(context)
         val db = AppDatabase.get(context)
         val all = db.scheduleDao().getAll()
         val holidays = db.holidayDao().getAll()
