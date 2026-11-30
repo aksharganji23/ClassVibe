@@ -1,34 +1,33 @@
 package com.classvibe.app.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
@@ -37,9 +36,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,32 +53,52 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.classvibe.app.ui.theme.Cv
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** Extra bottom space screens add so their last item can scroll above the floating dock. */
 val LocalDockPadding = compositionLocalOf { 0.dp }
 
-/** Space the dock takes (height + margin + breathing room); screens add this as bottom content padding. */
-val DOCK_SPACE: Dp = 128.dp
+/** Dock height for each size setting (0 = compact, 1 = normal, 2 = large). */
+fun dockHeight(size: Int): Dp = when (size) { 0 -> 58.dp; 2 -> 72.dp; else -> 64.dp }
 
-private val DOCK_H = 68.dp
-private val INNER = 6.dp
+/** Space the dock takes (height + bottom margin + breathing room); screens add this as bottom content padding. */
+fun dockSpace(size: Int): Dp = dockHeight(size) + DOCK_BOTTOM + 36.dp
+
+/** Gap between the dock and the bottom of the screen. */
+val DOCK_BOTTOM: Dp = 16.dp
+
+private val INNER = 5.dp          // gap between the dock edge and the pill – same on every side
+private val MAX_DOCK_W = 440.dp   // tablets / landscape: don't stretch forever
 
 data class DockItem(val label: String, val icon: ImageVector)
 
 /**
  * iPhone-style floating glass dock.
- * @param position continuous page position (current page + swipe offset) so the glowing pill follows your finger
- * @param transparency 0 = solid … 85 = very see-through
+ *  - Every tab gets exactly the same width; the pill fits inside the dock with an equal gap all round.
+ *  - Icon + name are centred together in each tab, always visible.
+ *  - Slide your finger along the dock: the pill follows and lands on the tab you let go on.
+ *
+ * @param position continuous page position (current page + swipe offset) so the pill follows page swipes too
+ * @param transparency 0 = solid … 85 = see-through (never so clear that text behind gets messy)
+ * @param dockSize 0 = compact, 1 = normal, 2 = large
  */
 @Composable
 fun FloatingDock(
@@ -81,85 +107,156 @@ fun FloatingDock(
     selected: Int,
     transparency: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    dockSize: Int = 1
 ) {
+    if (items.isEmpty()) return
     val dark = isSystemInDarkTheme() || MaterialTheme.colorScheme.background.luminanceLow()
-    val base = MaterialTheme.colorScheme.surfaceContainerHigh
-    val alpha = (1f - transparency / 100f).coerceIn(0.15f, 1f)
-    val shape = RoundedCornerShape(30.dp)
+    val h = dockHeight(dockSize)
+    // Frosted glass without real blur: keep it opaque enough that content behind just "glows" through.
+    val alpha = (1f - transparency / 100f * 0.45f).coerceIn(0.6f, 1f)
+    val glass = if (dark) Color(0xFF15171C) else Color(0xFFF7F8FB)
+    val shape = RoundedCornerShape(h / 2)
     val brand = Cv.colors.brandText
     val haptic = LocalHapticFeedback.current
-    // 4 tabs → roomy; 5 tabs (with Training) → a little narrower so it fits every phone.
-    val ITEM_W = if (items.size > 4) 66.dp else 76.dp
-    Box(
-        modifier
-            .shadow(18.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.35f))
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        base.copy(alpha = (alpha + 0.08f).coerceAtMost(1f)),
-                        base.copy(alpha = alpha)
-                    )
-                )
-            )
-            // Glass edge highlight
-            .border(
-                1.dp,
-                Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = if (dark) 0.22f else 0.65f), Color.White.copy(alpha = if (dark) 0.05f else 0.15f))
-                ),
-                shape
-            )
-            .height(DOCK_H)
-            .width(ITEM_W * items.size + INNER * 2)
-    ) {
-        // Glowing pill that slides between tabs (and follows a swipe).
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    val last = (items.size - 1).toFloat()
+
+    // While the finger is on the dock, the pill follows it; otherwise it follows the pager.
+    var dragging by remember { mutableStateOf(false) }
+    val dragPos = remember { Animatable(position) }
+    var hoverIndex by remember { mutableIntStateOf(selected) }
+    LaunchedEffect(position, dragging) { if (!dragging) dragPos.snapTo(position.coerceIn(0f, last)) }
+    val pill = (if (dragging) dragPos.value else position).coerceIn(0f, last)
+
+    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+        val dockW = minOf(maxWidth, MAX_DOCK_W)
+        val itemW = (dockW - INNER * 2) / items.size
+        val pillH = h - INNER * 2
+        val labelSize = when {
+            itemW < 62.dp -> 10.sp
+            dockSize == 2 -> 12.sp
+            else -> 11.sp
+        }
+        val iconSize = when (dockSize) { 0 -> 20.dp; 2 -> 26.dp; else -> 23.dp }
+
         Box(
             Modifier
-                .offset(x = INNER + 2.dp + ITEM_W * position.coerceIn(0f, (items.size - 1).toFloat()), y = INNER)
-                .size(ITEM_W - 4.dp, DOCK_H - INNER * 2)
-                .clip(RoundedCornerShape(24.dp))
+                .width(dockW)
+                .height(h)
+                .shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = 0.30f), spotColor = Color.Black.copy(alpha = 0.40f))
+                .clip(shape)
                 .background(
-                    Brush.verticalGradient(listOf(brand.copy(alpha = if (dark) 0.34f else 0.20f), brand.copy(alpha = if (dark) 0.22f else 0.12f)))
+                    Brush.verticalGradient(listOf(glass.copy(alpha = (alpha + 0.06f).coerceAtMost(1f)), glass.copy(alpha = alpha)))
                 )
-        )
-        Row(Modifier.fillMaxSize().padding(horizontal = INNER), verticalAlignment = Alignment.CenterVertically) {
-            items.forEachIndexed { i, item ->
-                val isSel = i == selected
-                val source = remember { MutableInteractionSource() }
-                val pressed by source.collectIsPressedAsState()
-                val scale by animateFloatAsState(
-                    when {
-                        pressed -> 0.86f
-                        isSel -> 1.12f
-                        else -> 1f
-                    },
-                    spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMediumLow),
-                    label = "dockScale"
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = if (dark) 0.16f else 0.7f), Color.White.copy(alpha = if (dark) 0.04f else 0.2f))
+                    ),
+                    shape
                 )
-                val tint by animateColorAsState(
-                    if (isSel) brand else MaterialTheme.colorScheme.onSurfaceVariant,
-                    tween(250), label = "dockTint"
-                )
-                Column(
-                    Modifier
-                        .width(ITEM_W)
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(24.dp))
-                        .clickable(interactionSource = source, indication = null, role = Role.Tab) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelect(i)
+                .pointerInput(items.size) {
+                    fun indexAt(x: Float): Float {
+                        val inner = with(density) { INNER.toPx() }
+                        val slot = (size.width - inner * 2) / items.size
+                        return ((x - inner - slot / 2) / slot).coerceIn(0f, last)
+                    }
+                    detectHorizontalDragGestures(
+                        onDragStart = { o ->
+                            dragging = true
+                            scope.launch { dragPos.animateTo(indexAt(o.x), spring(stiffness = 900f)) }
+                            hoverIndex = indexAt(o.x).roundToInt()
                         },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(item.icon, contentDescription = item.label, tint = tint, modifier = Modifier.size(24.dp).scale(scale))
-                    val labelAlpha by animateFloatAsState(if (isSel) 1f else 0f, tween(220), label = "dockLabel")
-                    Text(
-                        item.label, color = tint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        modifier = Modifier.padding(top = 3.dp).graphicsLayer { this.alpha = labelAlpha }
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            val f = indexAt(change.position.x)
+                            scope.launch { dragPos.snapTo(f) }
+                            val idx = f.roundToInt()
+                            if (idx != hoverIndex) {
+                                hoverIndex = idx
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                        },
+                        onDragEnd = {
+                            val target = dragPos.value.roundToInt()
+                            scope.launch {
+                                dragPos.animateTo(target.toFloat(), spring(dampingRatio = 0.75f, stiffness = 500f))
+                                dragging = false
+                            }
+                            currentOnSelect(target)
+                        },
+                        onDragCancel = { dragging = false }
                     )
+                }
+                .pointerInput(items.size) {
+                    detectTapGestures { o ->
+                        val inner = with(density) { INNER.toPx() }
+                        val slot = (size.width - inner * 2) / items.size
+                        val idx = ((o.x - inner) / slot).toInt().coerceIn(0, items.size - 1)
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        currentOnSelect(idx)
+                    }
+                }
+        ) {
+            // The pill: exactly one tab wide (minus the gap), same gap top/bottom/sides.
+            Box(
+                Modifier
+                    .offset(x = INNER + itemW * pill, y = INNER)
+                    .size(itemW, pillH)
+                    .clip(RoundedCornerShape(pillH / 2))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(brand.copy(alpha = if (dark) 0.30f else 0.16f), brand.copy(alpha = if (dark) 0.20f else 0.10f))
+                        )
+                    )
+            )
+            Row(
+                Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = INNER),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEachIndexed { i, item ->
+                    val active = if (dragging) i == hoverIndex else i == selected
+                    val scale by animateFloatAsState(
+                        if (active) 1.06f else 1f,
+                        spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow), label = "dockScale"
+                    )
+                    val tint by animateColorAsState(
+                        if (active) brand else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                        tween(200), label = "dockTint"
+                    )
+                    Column(
+                        Modifier
+                            .width(itemW)
+                            .fillMaxHeight()
+                            .semantics {
+                                role = Role.Tab
+                                this.selected = i == selected
+                                contentDescription = item.label
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize).scale(scale))
+                        if (dockSize != 0) {
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                item.label,
+                                color = tint,
+                                fontSize = labelSize,
+                                lineHeight = labelSize,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Clip,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.widthIn(max = itemW - 4.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -168,31 +265,36 @@ fun FloatingDock(
 
 private fun Color.luminanceLow(): Boolean = (0.299f * red + 0.587f * green + 0.114f * blue) < 0.4f
 
-/** Small live preview of the dock for the Settings slider. */
+/** Small live preview of the dock for the Settings sliders. */
 @Composable
-fun DockPreview(transparency: Int) {
+fun DockPreview(transparency: Int, size: Int = 1, tabs: Int = 5) {
     val brand = Cv.colors.brandText
+    val all = listOf(
+        DockItem("Today", Icons.Default.Home),
+        DockItem("Timetable", Icons.Default.DateRange),
+        DockItem("Exams", Icons.Default.Edit),
+        DockItem("Stats", Icons.Default.Star),
+        DockItem("Training", Icons.Default.Build)
+    )
     Box(
         Modifier
             .fillMaxWidth()
-            .height(120.dp)
+            .height(150.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(Brush.linearGradient(listOf(brand, Cv.colors.accent, MaterialTheme.colorScheme.tertiary))),
         contentAlignment = Alignment.BottomCenter
     ) {
         Text(
-            "Your timetable scrolls behind the dock ✨", color = Color.White, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp)
+            "Your timetable scrolls behind the dock ✨  Try sliding along it 👇", color = Color.White, fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp, start = 12.dp, end = 12.dp)
         )
+        var sel by remember { mutableIntStateOf(0) }
         FloatingDock(
-            items = listOf(
-                DockItem("Today", Icons.Default.Home),
-                DockItem("Timetable", Icons.Default.DateRange),
-                DockItem("Exams", Icons.Default.Edit),
-                DockItem("Stats", Icons.Default.Star)
-            ),
-            position = 0f, selected = 0, transparency = transparency, onSelect = {},
-            modifier = Modifier.padding(bottom = 10.dp).scale(0.85f)
+            items = all.take(tabs.coerceIn(4, 5)),
+            position = sel.toFloat(), selected = sel, transparency = transparency, onSelect = { sel = it },
+            dockSize = size,
+            modifier = Modifier.padding(bottom = 12.dp)
         )
     }
 }

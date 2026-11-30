@@ -3,6 +3,19 @@
 All notable changes to ClassVibe. Versions follow `MAJOR.MINOR.PATCH`.
 The release workflow copies the section for each tag into the GitHub Release notes.
 
+## [1.8.0] – Smart Semester 📅
+
+### Added
+- **📅 Semester calendar import** – asked once (and in ⚙️ Settings). Upload your college's day-wise academic calendar as a PDF, photo, Excel (.xlsx) or CSV; it's read on your phone. ClassVibe finds holidays, weekend breaks, mid/end-term and lab exam weeks, the first and last teaching days, "no classes from 11 AM to 5 PM" slots and swapped working days ("in lieu of …"). Review every day (🟢🟡🔴), fix anything, save – then reminders skip holidays and exam days, attendance uses the real semester dates and the Today screen shows heads-ups like "🏖️ Tomorrow: Diwali" or "📝 Mid-Term Exams start in 3 days".
+- **💬 Feedback** – rating, feedback and an optional 💡 feature suggestion, sent straight to the developer's Google Sheet (works offline, sends later).
+- **🎒 Exam-day mode** – one morning notification with subject, time, room, "reach by" time and a carry checklist (hall ticket, ID, calculator for maths/stats, record for lab exams…). Slip tests get it too.
+- **☀️ Smarter morning summary** – day shape ("4 classes · 9:30 – 16:30 · 1 lab · 1 free period"), today's exams, labs marked 🧪 and a "🎒 Carry today" list.
+- **1000+ messages** – 470 new Tenglish & Hinglish lines written for every moment: lecture, lab, tutorial, starting now, 5 min, 10–20 min, 30+ min, class ending, next class in another block, mornings, afternoons, Mondays, Fridays, low attendance, streaks, every exam type, morning summary and weekend prep.
+- **Dock size** setting (Compact / Normal / Large).
+
+### Changed
+- **Dock rebuilt** – every tab exactly the same width, the highlight fits inside the dock with an equal gap all round, icon + name centred and always visible, darker frosted glass so text behind doesn't clash, fits every screen width. **Slide your finger along the dock** – the highlight follows and lands on the tab you let go on (with a little vibration per tab).
+
 ## [1.7.0] – Placement Ready 🎯
 
 > 1.6.0 was skipped (an accidental tag of the 1.5.0 code). If your phone shows 1.6.0, this update installs normally over it.

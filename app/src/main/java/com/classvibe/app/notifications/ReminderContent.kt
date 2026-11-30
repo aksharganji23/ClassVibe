@@ -120,6 +120,7 @@ object ReminderContent {
         when {
             lead == 0 -> choices += Choice("CLASS_NOW", 3.0)
             lead in 1..5 -> choices += Choice("CLASS_SOON", 2.0)
+            lead in 6..29 -> choices += Choice("CLASS_MID", 2.0)
             lead >= 30 -> choices += Choice("CLASS_EARLY", 2.5)
         }
         if (c.startMinutes < 10 * 60) choices += Choice("TOD_MORNING", 1.0)
@@ -218,7 +219,9 @@ object ReminderContent {
             "room" to room(exam.room),
             "emoji" to exam.examType.emoji
         )
-        val title = if (r.kind == ExamReminderKind.EXAM_MORNING) "🍀 Today: ${exam.typeLabel} – ${exam.course}"
+        val examDay = r.kind == ExamReminderKind.EXAM_MORNING
+        val title = if (examDay) "🍀 Exam day: ${exam.course} at ${TimeUtils.formatFriendly(exam.timeMinutes)}" +
+            (if (exam.room.isNotBlank()) " • Room ${room(exam.room)}" else "")
         else "${exam.examType.emoji} ${exam.typeLabel}: ${exam.course} $countdown"
         val line = MessageBank.pick(context, listOf(Choice(examCategory(exam, r))), prefs.messageStyle, "EXAM", scope = "exam${exam.id}")
         val body = line?.let { MessageBank.render(it.text, vars) }
@@ -226,8 +229,19 @@ object ReminderContent {
         line?.let { MessageBank.log(context, it.id, body) }
         val big = buildString {
             append(body)
-            append("\n\n📅 ").append(exam.date.format(DATE_FMT)).append(" • ").append(TimeUtils.formatFriendly(exam.timeMinutes))
-            if (exam.room.isNotBlank()) append("\n📍 Room ").append(room(exam.room))
+            if (examDay) {
+                // 🎒 Exam-day mode: everything in one notification.
+                append("\n\n").append(exam.examType.emoji).append(' ').append(exam.typeLabel).append(" – ").append(exam.course)
+                append("\n⏰ ").append(TimeUtils.formatFriendly(exam.timeMinutes))
+                if (exam.effectiveDuration > 0) append(" – ").append(TimeUtils.formatFriendly((exam.timeMinutes + exam.effectiveDuration).coerceAtMost(24 * 60 - 1)))
+                append(" • reach by ").append(DayPlan.reachBy(exam))
+                if (exam.room.isNotBlank()) append("\n📍 Room ").append(room(exam.room))
+                append("\n\n🎒 Carry:")
+                DayPlan.examChecklist(exam).forEach { append("\n• ").append(it) }
+            } else {
+                append("\n\n📅 ").append(exam.date.format(DATE_FMT)).append(" • ").append(TimeUtils.formatFriendly(exam.timeMinutes))
+                if (exam.room.isNotBlank()) append("\n📍 Room ").append(room(exam.room))
+            }
             if (exam.notes.isNotBlank()) append("\n📝 ").append(exam.notes)
         }
         return Built(title, body, big, line?.id)
@@ -317,28 +331,46 @@ object ReminderContent {
         }
         val (title, line) = when {
             holiday != null -> "🏖️ Holiday: ${holiday.label}" to null
+            classes.isEmpty() && upcomingExams.any { it.date == date } -> "📝 Exam day – no classes" to null
             classes.isEmpty() -> "🎉 No classes today" to MessageBank.pick(context, listOf(Choice("MORNING_FREE")), prefs.messageStyle, "SUMMARY")
-            else -> "☀️ Today: ${classes.size} class${if (classes.size == 1) "" else "es"}" to
+            else -> "☀️ Today: " + DayPlan.dayShape(classes) to
                 MessageBank.pick(context, listOf(Choice("MORNING_SUMMARY")), prefs.messageStyle, "SUMMARY")
         }
         val body = when {
             holiday != null -> "No class reminders today. Enjoy the break! 🎉"
             line != null -> MessageBank.render(line.text, vars)
+            classes.isEmpty() && upcomingExams.any { it.date == date } -> "No classes, just the exam. All the best 🍀"
             classes.isEmpty() -> "No classes today."
             else -> "${classes.size} class(es) today, first at ${classes.first().startTimeText}."
         }
         line?.let { MessageBank.log(context, it.id, body) }
+        val examsToday = upcomingExams.filter { it.date == date }.sortedBy { it.timeMinutes }
         val big = buildString {
             festival?.let { append(it).append("\n\n") }
             append(body)
+            if (examsToday.isNotEmpty()) {
+                append("\n")
+                examsToday.forEach { e ->
+                    append("\n").append(e.examType.emoji).append(" TODAY: ").append(e.typeLabel).append(" – ").append(e.course)
+                        .append(" at ").append(TimeUtils.formatFriendly(e.timeMinutes))
+                    if (e.room.isNotBlank()) append(", Room ").append(room(e.room))
+                }
+            }
             if (holiday == null && classes.isNotEmpty()) {
                 append("\n")
                 classes.forEach { c ->
-                    append("\n• ").append(c.startTimeText).append("  ").append(c.course)
+                    append("\n• ").append(c.startTimeText).append("  ")
+                    if (DayPlan.isLab(c)) append("🧪 ")
+                    append(c.course)
                     if (c.room.isNotBlank()) append(" (").append(room(c.room)).append(")")
                 }
             }
-            val soon = upcomingExams.filter { !it.date.isBefore(date) }.sortedBy { it.epochDay }.take(3)
+            val carry = if (holiday == null) DayPlan.carryToday(classes, examsToday) else emptyList()
+            if (carry.isNotEmpty()) {
+                append("\n\n🎒 Carry today:")
+                carry.forEach { append("\n• ").append(it) }
+            }
+            val soon = upcomingExams.filter { it.date.isAfter(date) }.sortedBy { it.epochDay }.take(3)
             if (soon.isNotEmpty()) {
                 append("\n")
                 soon.forEach { e ->

@@ -658,3 +658,459 @@ FESTIVAL_CHRISTMAS|f|🎅 Ho ho ho! Even Santa takes breaks. Enjoy yours 🎄
 FESTIVAL_NEWYEAR|m|🎉 Happy New Year! New year, new semester energy 🚀
 FESTIVAL_NEWYEAR|f|🥳 Happy New Year! Resolution idea: 100% attendance (we believe in you) 📈
 FESTIVAL_NEWYEAR|f|🎆 Happy New Year! May your bugs be few and your marks be many 🐞➡️🏆
+
+# ======================================================================
+# v1.8.0 – Tenglish (t) & Hinglish (h) lines for every moment
+# ======================================================================
+
+# ---------------- CLASS_LECTURE – Tenglish ----------------
+CLASS_LECTURE|t|📚 {course} {when} undi ra. Room {room} ki velu, {instructor} attendance teeskuntaru 📝
+CLASS_LECTURE|t|🛏️ Bed ni vadilesi lev mama, {course} {start_time} ki start avtundi. Condonation fee kattalante kastam 💸
+CLASS_LECTURE|t|🏃 Parigettu bro! {course} Room {room} lo. Late aithe {instructor} chusthu navvutharu 😬
+CLASS_LECTURE|t|☕ Chai taagesi rayi, {course} class {when}. Proxy ki evaru ledu ra ee sari 🙅
+CLASS_LECTURE|t|🧠 Brain ni on cheyyi, {course} {start_time} ki. Room {room} – back bench reserve chesko 😎
+CLASS_LECTURE|t|📢 Alert ra: {course} {when}. Attendance 75% kinda padithe intlo kuda class untadi 😅
+CLASS_LECTURE|t|🎯 Ee class miss aithe tarvata bunk chesukovadaniki chance undadu. {course}, Room {room} 🚶
+CLASS_LECTURE|t|😴 Nidra tarvata, ippudu {course}. {instructor} slides ready ga unnai, nuvvu kuda ready aa? 👀
+CLASS_LECTURE|t|🚶‍♂️ Nemmadiga ayina parledu kani velu – {course} {start_time}, Room {room}. Attendance mukhyam bigilu 🔔
+CLASS_LECTURE|t|📖 {course} class {when}. Notes rayakapoina parledu, kani present ani cheppu ra 🙋
+CLASS_LECTURE|t|💯 Oka class ki velte em potundi? Attendance perugutundi! {course} – {room} 🏫
+CLASS_LECTURE|t|🔥 Mass entry ichey ra, {course} {start_time} ki. {instructor} kuda wait chestunnaru 😂
+CLASS_LECTURE|t|📱 Reels taruvata chuddam, {course} ippudu mukhyam. Room {room}, {when} 🏃
+CLASS_LECTURE|t|🙏 Babu please, {course} miss cheyyaku. Exams lo aa topic e vastundi chudu 📝
+# ---------------- CLASS_LECTURE – Hinglish ----------------
+CLASS_LECTURE|h|📚 {course} {when} hai bhai. Room {room} pahunch, {instructor} attendance le rahe hain 📝
+CLASS_LECTURE|h|🛏️ Bistar chhod yaar, {course} {start_time} pe start hoga. Condonation fee bharni hai kya? 💸
+CLASS_LECTURE|h|🏃 Bhaag bhai! {course} Room {room} mein. Late hua toh {instructor} ka look dekhna 😬
+CLASS_LECTURE|h|☕ Chai khatam kar, {course} {when}. Is baar proxy dene wala koi nahi 🙅
+CLASS_LECTURE|h|🧠 Dimaag on kar, {course} {start_time} pe. Room {room} – last bench pakad le 😎
+CLASS_LECTURE|h|📢 Suno suno: {course} {when}. 75% se neeche gaya toh ghar pe bhi class lagegi 😅
+CLASS_LECTURE|h|🎯 Aaj ki class miss ki toh baad mein bunk ka chance nahi milega. {course}, Room {room} 🚶
+CLASS_LECTURE|h|😴 Neend baad mein, abhi {course}. {instructor} ready hain, tu ready hai? 👀
+CLASS_LECTURE|h|🚶‍♂️ Dheere hi sahi par chal – {course} {start_time}, Room {room}. Attendance zaroori hai boss 🔔
+CLASS_LECTURE|h|📖 {course} {when}. Notes mat likh, par "present sir" toh bol de 🙋
+CLASS_LECTURE|h|💯 Ek class jaane se kya hoga? Attendance badhegi, aur kya! {course} – {room} 🏫
+CLASS_LECTURE|h|🔥 Hero wali entry maar, {course} {start_time} pe. {instructor} bhi wait kar rahe hain 😂
+CLASS_LECTURE|h|📱 Reels baad mein, pehle {course}. Room {room}, {when} 🏃
+CLASS_LECTURE|h|🙏 Bhai please, {course} miss mat kar. Exam mein wahi topic aayega dekh lena 📝
+
+# ---------------- CLASS_LAB – Tenglish ----------------
+CLASS_LAB|t|🧪 {course} lab {when}! Record book teeskoni Room {room} ki velu ra 📓
+CLASS_LAB|t|💻 Lab lo system on chesi code copy cheyyadam kuda oka skill e 😂 {course}, {start_time}
+CLASS_LAB|t|🥼 Lab coat, record, observation – anni bag lo pettu. {course} lab {when} 🎒
+CLASS_LAB|t|⚗️ {instructor} lab lo viva adugutaru jagratta! {course}, Room {room} 😬
+CLASS_LAB|t|🔌 Lab ki late aithe system dorakadu mama. {course} {start_time} ki ready ga undu 🏃
+CLASS_LAB|t|📓 Observation sign cheyinchukovali gurtunda? {course} lab {when} ✍️
+CLASS_LAB|t|🤝 Lab partner already vellipoyadu, nuvvu inka intlo ne unnava? {course}, {room} 😅
+CLASS_LAB|t|🧪 2 hours lab ante 2 hours attendance ra! Miss cheste double loss. {course} ⚡
+CLASS_LAB|t|💡 Output raakapothe "sir error vastundi" ani adugu, kani lab ki matram velu 😂 {course}
+CLASS_LAB|t|📋 {course} lab – program ready chesukunnava? Kanisam aim ayina rasko ra 📝
+CLASS_LAB|t|🖥️ Lab lo best system kavalante {when} ke velu. {course}, Room {room} 🏃‍♂️
+CLASS_LAB|t|🧾 Record submit date daggaraku vastundi, {course} lab lo complete chesey 💪
+# ---------------- CLASS_LAB – Hinglish ----------------
+CLASS_LAB|h|🧪 {course} lab {when}! Record book uthaa aur Room {room} chal 📓
+CLASS_LAB|h|💻 Lab mein code copy karna bhi ek art hai 😂 {course}, {start_time}
+CLASS_LAB|h|🥼 Lab coat, record, observation – sab bag mein daal. {course} lab {when} 🎒
+CLASS_LAB|h|⚗️ {instructor} lab mein viva poochenge, savdhaan! {course}, Room {room} 😬
+CLASS_LAB|h|🔌 Lab mein late gaya toh system nahi milega bhai. {course} {start_time} 🏃
+CLASS_LAB|h|📓 Observation sign karwana yaad hai na? {course} lab {when} ✍️
+CLASS_LAB|h|🤝 Lab partner pahunch gaya, tu abhi bhi ghar pe? {course}, {room} 😅
+CLASS_LAB|h|🧪 2 ghante ka lab matlab 2 ghante ki attendance! Miss kiya toh double nuksaan. {course} ⚡
+CLASS_LAB|h|💡 Output na aaye toh "sir error aa raha hai" bol dena, par lab jaana zaroor 😂 {course}
+CLASS_LAB|h|📋 {course} lab – program ready hai? Kam se kam aim toh likh le 📝
+CLASS_LAB|h|🖥️ Best wala system chahiye toh {when} pahunch. {course}, Room {room} 🏃‍♂️
+CLASS_LAB|h|🧾 Record submission paas aa rahi hai, {course} lab mein complete kar le 💪
+
+# ---------------- CLASS_TUTORIAL ----------------
+CLASS_TUTORIAL|t|✏️ {course} tutorial {when}. Problems solve cheste exam lo marks pakka ra 💯
+CLASS_TUTORIAL|t|📝 Tutorial ante chinna class e, kani attendance full count avtundi! {course}, {room}
+CLASS_TUTORIAL|t|🤓 {instructor} board meeda problem pedtaru, nuvvu ready aa? {course} {start_time}
+CLASS_TUTORIAL|t|🧮 Tutorial lo doubts adugu ra, free ga cheptaru. {course}, Room {room} 🙋
+CLASS_TUTORIAL|t|📚 {course} tutorial miss cheste aa problems evaru cheptaru? {when} 🏃
+CLASS_TUTORIAL|t|💪 Chinna group, ekkuva focus. {course} tutorial {start_time} ki 🎯
+CLASS_TUTORIAL|t|😅 Tutorial lo nidra pothe ventane telustundi, jagratta! {course}, {room}
+CLASS_TUTORIAL|t|🔢 Practice e marks ichedi. {course} tutorial {when} ✍️
+CLASS_TUTORIAL|h|✏️ {course} tutorial {when}. Problems solve kiye toh exam mein marks pakke 💯
+CLASS_TUTORIAL|h|📝 Tutorial chhoti class hai, par attendance poori count hoti hai! {course}, {room}
+CLASS_TUTORIAL|h|🤓 {instructor} board pe problem denge, tu ready hai? {course} {start_time}
+CLASS_TUTORIAL|h|🧮 Tutorial mein doubts pooch le, free mein milte hain. {course}, Room {room} 🙋
+CLASS_TUTORIAL|h|📚 {course} tutorial miss kiya toh ye problems kaun samjhayega? {when} 🏃
+CLASS_TUTORIAL|h|💪 Chhota group, zyada focus. {course} tutorial {start_time} pe 🎯
+CLASS_TUTORIAL|h|😅 Tutorial mein soya toh turant pakda jayega, dhyaan se! {course}, {room}
+CLASS_TUTORIAL|h|🔢 Practice se hi marks aate hain. {course} tutorial {when} ✍️
+
+# ---------------- CLASS_NOW (starting now) ----------------
+CLASS_NOW|t|🔔 {course} ippude start ayyindi ra! Room {room} lo ki silent ga entry ichey 🤫
+CLASS_NOW|t|🚨 Class modalayyindi! {instructor} attendance pilustunnaru, parigettu 🏃‍♂️
+CLASS_NOW|t|⏰ Time aipoyindi mama, {course} live now. Back door nunchi lopaliki 😂
+CLASS_NOW|t|📍 Ippudu Room {room} lo undali nuvvu. {course} start ayyindi 🔥
+CLASS_NOW|t|😬 Inka bayata unnava? {course} modalu aipoyindi ra! Attendance miss avvakudadu 📝
+CLASS_NOW|t|🎬 Action! {course} class rolling. Hero entry kaadu, late entry avvakudadu 😅
+CLASS_NOW|t|🏁 Race start ayyindi – {course}, Room {room}. Ippude velu 🏃
+CLASS_NOW|t|📢 "Present sir" cheppe time vachindi! {course} ippude 🙋
+CLASS_NOW|h|🔔 {course} abhi shuru hua hai! Room {room} mein chupke se ghus ja 🤫
+CLASS_NOW|h|🚨 Class shuru! {instructor} attendance bol rahe hain, bhaag 🏃‍♂️
+CLASS_NOW|h|⏰ Time ho gaya boss, {course} live hai. Peeche ke darwaze se andar 😂
+CLASS_NOW|h|📍 Tujhe abhi Room {room} mein hona chahiye. {course} shuru ho gaya 🔥
+CLASS_NOW|h|😬 Abhi bhi bahar hai? {course} shuru ho gaya yaar! Attendance mat gawa 📝
+CLASS_NOW|h|🎬 Action! {course} chalu hai. Late entry mat maar 😅
+CLASS_NOW|h|🏁 Race shuru – {course}, Room {room}. Abhi nikal 🏃
+CLASS_NOW|h|📢 "Present sir" bolne ka time aa gaya! {course} abhi 🙋
+
+# ---------------- CLASS_SOON (1–5 min) ----------------
+CLASS_SOON|t|⚡ Inka {when} matrame! {course}, Room {room}. Walk kaadu, run cheyyi 🏃‍♂️
+CLASS_SOON|t|⏳ 5 minutes lo {course}. Water bottle pattuko, Room {room} ki chalo 💧
+CLASS_SOON|t|🚪 Door close avvaka mundu lopala undu ra. {course} {when} 😬
+CLASS_SOON|t|📱 Phone pocket lo pettu, {course} {when}. {instructor} vachestunnaru 👀
+CLASS_SOON|t|🏃 Stairs ekki Room {room} cherukovadaniki saripoye time e undi. {course} 🔥
+CLASS_SOON|t|😅 Last minute hero laaga vellaku, {course} {when}. Ippude bayaluderu
+CLASS_SOON|t|🎒 Bag sardu, {course} {start_time} ki. Inka konchem time e undi ⏰
+CLASS_SOON|t|🔥 Countdown start: {course} {when}. Room {room}, go go go! 🚀
+CLASS_SOON|h|⚡ Bas {when}! {course}, Room {room}. Chal nahi, daud 🏃‍♂️
+CLASS_SOON|h|⏳ 5 minute mein {course}. Paani ki bottle utha, Room {room} chal 💧
+CLASS_SOON|h|🚪 Darwaza band hone se pehle andar ho ja. {course} {when} 😬
+CLASS_SOON|h|📱 Phone jeb mein daal, {course} {when}. {instructor} aa rahe hain 👀
+CLASS_SOON|h|🏃 Seedhiyan chadh ke Room {room} pahunchne jitna hi time hai. {course} 🔥
+CLASS_SOON|h|😅 Last minute hero mat ban, {course} {when}. Abhi nikal
+CLASS_SOON|h|🎒 Bag pack kar, {course} {start_time} pe. Thoda hi time bacha hai ⏰
+CLASS_SOON|h|🔥 Countdown chalu: {course} {when}. Room {room}, go go go! 🚀
+
+# ---------------- CLASS_MID (6–29 min) ----------------
+CLASS_MID|f|⏰ {course} {when}. Enough time to walk, not enough to start a new episode 📺
+CLASS_MID|f|🚶 Perfect time to start walking: {course} in Room {room} at {start_time} 🗺️
+CLASS_MID|f|🍪 Quick snack, then {course} {when}. Room {room} won't walk to you 😄
+CLASS_MID|f|🧭 {course} {when} – that's one song on the way and you're there 🎧
+CLASS_MID|f|📚 Heads up: {course} with {instructor} {when}. Wrap up what you're doing ✅
+CLASS_MID|f|🎒 Pack up slowly and confidently – {course} {when}, Room {room} 😎
+CLASS_MID|f|💧 Refill the bottle, find a pen, {course} starts at {start_time} 🖊️
+CLASS_MID|f|🔋 Charge your brain on the way: {course} {when} ⚡
+CLASS_MID|s|😏 You have {when}. That's plenty of time… to still somehow be late. {course}, Room {room}
+CLASS_MID|s|🙄 {course} {when}. If you open Instagram now, it's over. Go.
+CLASS_MID|s|⏱️ {instructor} will be on time for {course}. Will you? {when}
+CLASS_MID|m|🌱 Small wins: leave now for {course} and arrive calm, not panicked. {when} 💪
+CLASS_MID|m|🎯 Every class you attend is one less to worry about later. {course} {when}
+CLASS_MID|m|✨ Future you says thanks for going to {course}. Room {room}, {start_time}
+CLASS_MID|t|🚶 Ippude bayaluderu, {course} {when}. Nadichi vellina saripotundi 😎
+CLASS_MID|t|🎧 Oka song vintu velte saripotundi – {course} Room {room}, {start_time} 🎶
+CLASS_MID|t|🍪 Chinna snack tini {course} ki ready avvu, {when} undi 😋
+CLASS_MID|t|📚 {course} {when}. Inka time undi kada ani Insta open cheyyaku ra 😂
+CLASS_MID|t|💧 Water bottle, pen, ID card – anni pattuko. {course} {start_time} 🎒
+CLASS_MID|t|⏰ Relax ga velte chalu, {course} {when}. Kani relax ekkuva avvakudadu 😅
+CLASS_MID|t|🧭 Room {room} ekkada undo gurtu undi kada? {course} {when} 🗺️
+CLASS_MID|t|🎯 Time ki vellite tension undadu. {course}, {instructor}, {start_time} ✅
+CLASS_MID|h|🚶 Abhi nikal, {course} {when}. Aaram se pahunch jayega 😎
+CLASS_MID|h|🎧 Ek gaana sunte sunte pahunch jayega – {course} Room {room}, {start_time} 🎶
+CLASS_MID|h|🍪 Chhota snack kha le, {course} {when} hai 😋
+CLASS_MID|h|📚 {course} {when}. "Abhi time hai" bolke Insta mat khol bhai 😂
+CLASS_MID|h|💧 Bottle, pen, ID card – sab utha le. {course} {start_time} 🎒
+CLASS_MID|h|⏰ Aaram se chal, {course} {when}. Par zyada aaram nahi 😅
+CLASS_MID|h|🧭 Room {room} kahan hai yaad hai na? {course} {when} 🗺️
+CLASS_MID|h|🎯 Time pe pahuncha toh koi tension nahi. {course}, {instructor}, {start_time} ✅
+
+# ---------------- CLASS_EARLY (30+ min) ----------------
+CLASS_EARLY|t|🌅 {course} {when} undi. Ready avvadaniki, breakfast cheyyadaniki time undi 🍳
+CLASS_EARLY|t|🗓️ Heads up ra: {course} {start_time} ki, Room {room}. Plan cheskuni bayaluderu 🚌
+CLASS_EARLY|t|🧘 Inka time undi, tension padaku. Kani {course} marchipoku – {when} 😌
+CLASS_EARLY|t|📖 {course} ki mundu last class notes oka sari chudu, {when} undi 👀
+CLASS_EARLY|t|🚌 Bus/auto time chusko, {course} {start_time} ki start 🏫
+CLASS_EARLY|t|☕ Chai, tiffin, ready – {course} {when}. Time ki cherukundam 😎
+CLASS_EARLY|t|⏰ Alarm snooze chesav ani telusu 😂 {course} {when}, lev ippudu
+CLASS_EARLY|t|🎯 Early ga reminder istunna, late ga vellakudadu ani. {course}, {room} ✅
+CLASS_EARLY|h|🌅 {course} {when} hai. Ready hone aur nashte ka time hai 🍳
+CLASS_EARLY|h|🗓️ Heads up: {course} {start_time} pe, Room {room}. Plan karke nikal 🚌
+CLASS_EARLY|h|🧘 Abhi time hai, tension mat le. Par {course} bhoolna mat – {when} 😌
+CLASS_EARLY|h|📖 {course} se pehle pichhli class ke notes ek baar dekh le, {when} hai 👀
+CLASS_EARLY|h|🚌 Bus/auto ka time dekh le, {course} {start_time} pe shuru 🏫
+CLASS_EARLY|h|☕ Chai, nashta, ready – {course} {when}. Time pe pahunchenge 😎
+CLASS_EARLY|h|⏰ Alarm snooze kiya pata hai 😂 {course} {when}, ab uth ja
+CLASS_EARLY|h|🎯 Jaldi yaad dila raha hoon taaki late na ho. {course}, {room} ✅
+
+# ---------------- CLASS_END / CLASS_END_LAST / NEXT_BLOCK ----------------
+CLASS_END|t|⏭️ {course} aipotundi. Next {next_course} {next_time} ki, Room {next_room} 🚶
+CLASS_END|t|🙌 Okati ayyindi! Next {next_course} – {next_room}, {next_time}. Attendance mark cheyyi 👇
+CLASS_END|t|💧 Chinna break, tarvata {next_course} {next_time} ki. Water taagu ra 😌
+CLASS_END|t|📍 Next stop: Room {next_room}, {next_course}. {next_time} ki ready ga undu 🎯
+CLASS_END|t|✅ {course} done. Ippudu {next_course} – inka okka push 💪
+CLASS_END|h|⏭️ {course} khatam hone wala hai. Agla {next_course} {next_time} pe, Room {next_room} 🚶
+CLASS_END|h|🙌 Ek ho gaya! Agla {next_course} – {next_room}, {next_time}. Attendance mark kar 👇
+CLASS_END|h|💧 Chhota break, phir {next_course} {next_time} pe. Paani pee le 😌
+CLASS_END|h|📍 Agla stop: Room {next_room}, {next_course}. {next_time} pe ready reh 🎯
+CLASS_END|h|✅ {course} done. Ab {next_course} – bas ek aur push 💪
+CLASS_END_LAST|t|🏁 Ee roju classes aipoyayi ra! Intiki velli rest teesko 🛌
+CLASS_END_LAST|t|🎉 {course} tho day complete. Attendance mark chesi enjoy cheyyi 😎
+CLASS_END_LAST|t|🏠 Last class done! Ippudu canteen aa, hostel aa? 😂
+CLASS_END_LAST|t|✅ Full day attend chesav – proud of you ra 💯
+CLASS_END_LAST|t|😌 Aipoyindi! Repu classes chusukundam, ippudu chill 🍿
+CLASS_END_LAST|h|🏁 Aaj ki classes khatam! Ghar jaake aaram kar 🛌
+CLASS_END_LAST|h|🎉 {course} ke saath din complete. Attendance mark kar aur enjoy 😎
+CLASS_END_LAST|h|🏠 Last class done! Ab canteen ya hostel? 😂
+CLASS_END_LAST|h|✅ Poora din attend kiya – proud of you yaar 💯
+CLASS_END_LAST|h|😌 Ho gaya! Kal ki kal dekhenge, abhi chill 🍿
+NEXT_BLOCK|t|🏃 Next class vere block lo ra – {next_course}, Room {next_room}, {next_time}. Ippude bayaluderu!
+NEXT_BLOCK|t|🗺️ Block maaraali! {next_course} {next_room} lo. Stairs + walk ki time pattudi 😅
+NEXT_BLOCK|t|🚶‍♂️ Long walk alert: {next_course} – {next_room}, {next_time}. Late avvakudadu 🔥
+NEXT_BLOCK|t|🧭 {course} aipoyaka direct ga {next_room} ki velu – {next_course} {next_time} ⏰
+NEXT_BLOCK|t|🏃‍♀️ Marathon time! {next_room} far undi, {next_course} {next_time} ki 😂
+NEXT_BLOCK|h|🏃 Agli class doosre block mein – {next_course}, Room {next_room}, {next_time}. Abhi nikal!
+NEXT_BLOCK|h|🗺️ Block badalna hai! {next_course} {next_room} mein. Seedhiyan + walk mein time lagega 😅
+NEXT_BLOCK|h|🚶‍♂️ Lambi walk alert: {next_course} – {next_room}, {next_time}. Late mat hona 🔥
+NEXT_BLOCK|h|🧭 {course} ke baad seedha {next_room} – {next_course} {next_time} ⏰
+NEXT_BLOCK|h|🏃‍♀️ Marathon time! {next_room} door hai, {next_course} {next_time} pe 😂
+
+# ---------------- Time of day / days ----------------
+TOD_MORNING|t|🌄 Morning class ra, kallu terichi chudu. {course} {start_time} ki ☕
+TOD_MORNING|t|🐓 Kodi kuda lechindi, nuvvu inka paduko vaddu. {course} {when} 😂
+TOD_MORNING|t|🌅 Early morning {course} – vellina vallake real heroes 🦸
+TOD_MORNING|t|🍳 Tiffin skip cheyyaku, {course} {start_time} ki. Energy kavali 💪
+TOD_MORNING|t|😴 9 AM class ante evarikee istam ledu, kani attendance kavali kada 😅 {course}
+TOD_MORNING|t|☀️ Good morning ra! Day ni {course} tho start cheddam – Room {room} 🏫
+TOD_MORNING|h|🌄 Subah ki class hai, aankhen khol. {course} {start_time} pe ☕
+TOD_MORNING|h|🐓 Murga bhi uth gaya, tu abhi bhi so raha hai? {course} {when} 😂
+TOD_MORNING|h|🌅 Subah subah {course} – jo jaate hain wahi asli heroes hain 🦸
+TOD_MORNING|h|🍳 Nashta skip mat kar, {course} {start_time} pe. Energy chahiye 💪
+TOD_MORNING|h|😴 9 baje ki class kisi ko pasand nahi, par attendance chahiye na 😅 {course}
+TOD_MORNING|h|☀️ Good morning! Din ki shuruaat {course} se – Room {room} 🏫
+TOD_AFTERNOON|t|🍛 Lunch tarvata nidra vastundi ani telusu, kani {course} {when} 😴
+TOD_AFTERNOON|t|😪 Afternoon class lo kallu moosukupotai… kani attendance ki present ani cheppi nidrapo 😂 {course}
+TOD_AFTERNOON|t|☀️ Endalo kuda {course} ki velu, Room {room} lo fan undi 😅
+TOD_AFTERNOON|t|💧 Lunch tarvata water taagi {course} ki ready avvu, {start_time} 🧠
+TOD_AFTERNOON|t|🥱 Post-lunch mode on aina parledu, {course} {when} – just present undu
+TOD_AFTERNOON|t|🔋 Battery 20% unna parledu, {course} ki velu ra {when} ⚡
+TOD_AFTERNOON|h|🍛 Lunch ke baad neend aati hai pata hai, par {course} {when} 😴
+TOD_AFTERNOON|h|😪 Dopahar ki class mein aankhen band hoti hain… par pehle "present" bol de 😂 {course}
+TOD_AFTERNOON|h|☀️ Dhoop mein bhi {course} jaana hai, Room {room} mein pankha hai 😅
+TOD_AFTERNOON|h|💧 Lunch ke baad paani pee aur {course} ke liye ready ho ja, {start_time} 🧠
+TOD_AFTERNOON|h|🥱 Post-lunch mode chalega, {course} {when} – bas present reh
+TOD_AFTERNOON|h|🔋 Battery 20% hai toh bhi chalega, {course} chal {when} ⚡
+TOD_LAST|t|🏁 Idi last class ra, tarvata freedom! {course} {when} 🎉
+TOD_LAST|t|💪 Inka okkate! {course} attend chesi day complete cheyyi 🔥
+TOD_LAST|t|🏠 Intiki velle mundu last stop: {course}, Room {room} 🚶
+TOD_LAST|t|😮‍💨 Almost done ra, {course} okkati e migilindi. Bunk cheyyaku please 🙏
+TOD_LAST|t|🎯 Final boss: {course}. Win chesi intiki po 😎
+TOD_LAST|h|🏁 Ye aakhri class hai, phir azaadi! {course} {when} 🎉
+TOD_LAST|h|💪 Bas ek aur! {course} attend kar aur din complete 🔥
+TOD_LAST|h|🏠 Ghar jaane se pehle last stop: {course}, Room {room} 🚶
+TOD_LAST|h|😮‍💨 Lagbhag ho gaya, bas {course} bacha hai. Bunk mat kar please 🙏
+TOD_LAST|h|🎯 Final boss: {course}. Jeet ke ghar ja 😎
+DAY_MONDAY|t|😩 Monday ra… kani {course} ki velte week manchiga start avtundi 💪
+DAY_MONDAY|t|📅 New week, new attendance! {course} {when}, Room {room} 🚀
+DAY_MONDAY|t|☕ Monday ki extra chai kavali. Taagi {course} ki velu 😂
+DAY_MONDAY|t|🔄 Weekend aipoyindi, back to {course}. {start_time} ki 🏫
+DAY_MONDAY|h|😩 Monday hai yaar… par {course} jaane se hafta acha shuru hoga 💪
+DAY_MONDAY|h|📅 Naya hafta, nayi attendance! {course} {when}, Room {room} 🚀
+DAY_MONDAY|h|☕ Monday ko extra chai chahiye. Pee aur {course} chal 😂
+DAY_MONDAY|h|🔄 Weekend khatam, wapas {course}. {start_time} pe 🏫
+DAY_FRIDAY|t|🎉 Friday ra! Inka konni classes e, tarvata weekend. {course} {when} 😎
+DAY_FRIDAY|t|🕺 Weekend mood lo unna, {course} ki matram velu. Room {room} 😂
+DAY_FRIDAY|t|🏁 Week last lap: {course}. Full attendance tho finish cheddam 💯
+DAY_FRIDAY|t|😏 Friday bunk temptation ekkuva untundi… resist cheyyi ra. {course}
+DAY_FRIDAY|h|🎉 Friday hai! Bas kuch classes, phir weekend. {course} {when} 😎
+DAY_FRIDAY|h|🕺 Weekend mood mein hai toh bhi {course} jaana hai. Room {room} 😂
+DAY_FRIDAY|h|🏁 Hafte ka last lap: {course}. Full attendance ke saath finish 💯
+DAY_FRIDAY|h|😏 Friday ko bunk ka mann zyada karta hai… control kar. {course}
+
+# ---------------- Attendance ----------------
+ATTEND_LOW|t|⚠️ {course} lo attendance {pct}% e ra! Ee class miss cheste condonation pakka 😰
+ATTEND_LOW|t|🆘 {pct}% tho exams ki allow cheyyakapovachu. {course} ki ivala tappakunda velu 🏃
+ATTEND_LOW|t|📉 {course} attendance padipotundi ({pct}%). Bunk plans cancel cheyyi ra 🙅
+ATTEND_LOW|t|💸 Condonation fee kante class ki velladame cheap. {course} – {pct}% 😬
+ATTEND_LOW|t|🚑 Attendance emergency! {course} {pct}%. Room {room} ki ventane velu
+ATTEND_LOW|h|⚠️ {course} mein attendance sirf {pct}% hai! Ye class miss ki toh condonation pakka 😰
+ATTEND_LOW|h|🆘 {pct}% pe exam mein baithne nahi denge shayad. {course} aaj zaroor ja 🏃
+ATTEND_LOW|h|📉 {course} attendance gir rahi hai ({pct}%). Bunk plan cancel kar 🙅
+ATTEND_LOW|h|💸 Condonation fee se sasta class jaana hai. {course} – {pct}% 😬
+ATTEND_LOW|h|🚑 Attendance emergency! {course} {pct}%. Room {room} abhi ja
+ATTEND_STREAK|t|🔥 {streak} days streak ra! Break cheyyaku, {course} ki velu 💪
+ATTEND_STREAK|t|🏆 {streak} rojulu continuous ga attend chesav – legend! {course} {when}
+ATTEND_STREAK|t|📈 Streak {streak} days – ee speed lo condonation ane mata vinapadadu 😎
+ATTEND_STREAK|t|💯 {streak} days full attendance. Ivala kuda {course} tho continue cheddam
+ATTEND_STREAK|h|🔥 {streak} din ki streak! Todna mat, {course} ja 💪
+ATTEND_STREAK|h|🏆 {streak} din lagatar attend kiya – legend! {course} {when}
+ATTEND_STREAK|h|📈 Streak {streak} din – is speed se condonation ka naam nahi aayega 😎
+ATTEND_STREAK|h|💯 {streak} din full attendance. Aaj bhi {course} ke saath chalu rakh
+
+# ---------------- CLASS_ANY (extra) ----------------
+CLASS_ANY|t|🎓 Degree certificate kavali ante attendance kavali ra. {course} {when} 📜
+CLASS_ANY|t|🧾 Condonation form nimpadam kante class ki velladam easy. {course}, Room {room}
+CLASS_ANY|t|👨‍🏫 {instructor} ninnu miss avutunnaru 😂 {course} {start_time}
+CLASS_ANY|t|🎯 Ee okka class 0.5% attendance perugutundi – chinna vishayam kaadu! {course}
+CLASS_ANY|t|🚀 Let's go ra! {course}, Room {room}, {when} 🔥
+CLASS_ANY|t|😎 Smart students bunk ni plan chestaru, class ni miss avvaru. {course} {when}
+CLASS_ANY|t|📲 Ee notification chusi kuda vellakapothe nenu em cheyyalenu ra 😂 {course}
+CLASS_ANY|t|🧠 Class lo vinnadi exam lo gurtostundi, trust me. {course} {when}
+CLASS_ANY|h|🎓 Degree chahiye toh attendance chahiye. {course} {when} 📜
+CLASS_ANY|h|🧾 Condonation form bharne se aasaan hai class jaana. {course}, Room {room}
+CLASS_ANY|h|👨‍🏫 {instructor} tujhe miss kar rahe hain 😂 {course} {start_time}
+CLASS_ANY|h|🎯 Ek class se 0.5% attendance badhti hai – chhoti baat nahi! {course}
+CLASS_ANY|h|🚀 Chalo bhai! {course}, Room {room}, {when} 🔥
+CLASS_ANY|h|😎 Smart log bunk plan karte hain, class miss nahi karte. {course} {when}
+CLASS_ANY|h|📲 Ye notification dekh ke bhi nahi gaya toh main kya karun 😂 {course}
+CLASS_ANY|h|🧠 Class mein suna hua exam mein yaad aata hai, trust me. {course} {when}
+
+# ---------------- Exams ----------------
+EXAM_DAY|t|🍀 Ivala {course} {exam} ra! Hall ticket, ID card, pens – anni bag lo unnaya? 🎒
+EXAM_DAY|t|💪 Exam day! Chadivindi gurtostundi, tension padaku. {course}, {time}, Room {room} 🍀
+EXAM_DAY|t|📝 {course} {exam} {time} ki. 15 min mundu cheri, deep breath teesko 😌
+EXAM_DAY|t|🎯 All the best ra! {course} {exam} – nuvvu cheyagalav 💯
+EXAM_DAY|t|⏰ Exam ki late aithe lopaliki ranivvaru! {course}, {time} – ippude bayaluderu 🏃
+EXAM_DAY|t|🧮 Calculator, scale, extra pen marchipoku. {course} {exam} ivala 🍀
+EXAM_DAY|t|🙏 Devudi ki dandam pettu, breakfast cheyyi, exam rayi. {course} {time} 😂
+EXAM_DAY|t|📚 Last minute lo kotha topic chadavaku, revise chesindi chalu. {course} {exam} 👍
+EXAM_DAY|h|🍀 Aaj {course} {exam} hai! Hall ticket, ID card, pens – sab bag mein hai? 🎒
+EXAM_DAY|h|💪 Exam day! Jo padha hai yaad aayega, tension mat le. {course}, {time}, Room {room} 🍀
+EXAM_DAY|h|📝 {course} {exam} {time} pe. 15 minute pehle pahunch, gehri saans le 😌
+EXAM_DAY|h|🎯 All the best! {course} {exam} – tu kar lega 💯
+EXAM_DAY|h|⏰ Late hua toh andar nahi jaane denge! {course}, {time} – abhi nikal 🏃
+EXAM_DAY|h|🧮 Calculator, scale, extra pen mat bhoolna. {course} {exam} aaj 🍀
+EXAM_DAY|h|🙏 Bhagwan ko yaad kar, nashta kar, exam likh. {course} {time} 😂
+EXAM_DAY|h|📚 Last minute naya topic mat padh, jo revise kiya kaafi hai. {course} {exam} 👍
+EXAM_MID|t|📝 {course} mid {countdown}! Syllabus chinnade, ippude start cheyyi ra 📚
+EXAM_MID|t|⏳ Mids {countdown} – {course}. Rojuki okka unit chaalu 💪
+EXAM_MID|t|😬 {course} mid {countdown}. Notes photocopy ippude teesko, last day rush untundi 🖨️
+EXAM_MID|t|🎯 Mid marks internal ki count avtai ra! {course} {countdown} 📈
+EXAM_MID|t|📖 {course} mid {date} na. Imp questions list senior ni adugu 😉
+EXAM_MID|t|🔥 Mids season vachindi! {course} {countdown}. Netflix pause cheyyi 📺
+EXAM_MID|h|📝 {course} mid {countdown}! Syllabus chhota hai, abhi shuru kar 📚
+EXAM_MID|h|⏳ Mids {countdown} – {course}. Roz ek unit kaafi hai 💪
+EXAM_MID|h|😬 {course} mid {countdown}. Notes ki photocopy abhi le le, last din bheed hogi 🖨️
+EXAM_MID|h|🎯 Mid ke marks internals mein jaate hain! {course} {countdown} 📈
+EXAM_MID|h|📖 {course} mid {date} ko. Imp questions senior se pooch le 😉
+EXAM_MID|h|🔥 Mids ka season aa gaya! {course} {countdown}. Netflix pause kar 📺
+EXAM_LAB|t|🧪 {course} lab exam {countdown}. Programs practice cheyyi, viva questions chaduvuko 💻
+EXAM_LAB|t|📓 Lab exam ki record complete ga undali ra! {course} {countdown} ✍️
+EXAM_LAB|t|💡 Lab exam lo output vaste half marks, viva lo answer cheste full. {course} {countdown}
+EXAM_LAB|t|🖥️ {course} lab exam {date}. Ee week lo anni programs oka sari run chesi chudu 🔁
+EXAM_LAB|t|😅 Lab exam lo program marchipothe aim, algorithm ayina rayi! {course} {countdown}
+EXAM_LAB|h|🧪 {course} lab exam {countdown}. Programs practice kar, viva questions padh le 💻
+EXAM_LAB|h|📓 Lab exam ke liye record complete hona chahiye! {course} {countdown} ✍️
+EXAM_LAB|h|💡 Output aaya toh aadhe marks, viva mein jawab diya toh poore. {course} {countdown}
+EXAM_LAB|h|🖥️ {course} lab exam {date}. Is hafte saare programs ek baar chala ke dekh 🔁
+EXAM_LAB|h|😅 Program bhool gaya toh aim aur algorithm toh likh de! {course} {countdown}
+EXAM_SLIP|t|✏️ {course} slip test {countdown}. Chinna test e, kani marks count avtai ra 📊
+EXAM_SLIP|t|📄 Slip test ki oka gantha chadivina chalu. {course} {countdown} 😎
+EXAM_SLIP|t|🤓 Last class notes chudu, slip test lo ade vastundi. {course} {countdown}
+EXAM_SLIP|t|⚡ Surprise kaadu, reminder istunna – {course} slip test {countdown} 😂
+EXAM_SLIP|t|🎯 Slip test lo full marks = internals lo safe. {course} {countdown} 💯
+EXAM_SLIP|h|✏️ {course} slip test {countdown}. Chhota test hai, par marks count hote hain 📊
+EXAM_SLIP|h|📄 Slip test ke liye ek ghanta padhna kaafi hai. {course} {countdown} 😎
+EXAM_SLIP|h|🤓 Pichhli class ke notes dekh le, wahi aayega. {course} {countdown}
+EXAM_SLIP|h|⚡ Surprise nahi, reminder hai – {course} slip test {countdown} 😂
+EXAM_SLIP|h|🎯 Slip test mein full marks = internals safe. {course} {countdown} 💯
+EXAM_QUIZ|t|🧠 {course} quiz {countdown}. Quick revision cheste chalu ra ⚡
+EXAM_QUIZ|t|❓ MCQs lo guess kuda oka strategy e 😂 Kani chadavadam better. {course} {countdown}
+EXAM_QUIZ|t|🎤 Viva/quiz ki confidence mukhyam. {course} {countdown} – basics revise cheyyi 💪
+EXAM_QUIZ|t|📱 Quiz online aa offline aa chusko. {course} {date}, {time} ⏰
+EXAM_QUIZ|t|🎯 Quick marks ki quick prep: {course} {countdown} 📚
+EXAM_QUIZ|h|🧠 {course} quiz {countdown}. Quick revision kar le ⚡
+EXAM_QUIZ|h|❓ MCQ mein guess bhi ek strategy hai 😂 Par padhna better. {course} {countdown}
+EXAM_QUIZ|h|🎤 Viva/quiz mein confidence zaroori hai. {course} {countdown} – basics revise kar 💪
+EXAM_QUIZ|h|📱 Quiz online hai ya offline, check kar le. {course} {date}, {time} ⏰
+EXAM_QUIZ|h|🎯 Quick marks ke liye quick prep: {course} {countdown} 📚
+EXAM_ASSIGN|t|📄 {course} assignment {countdown}! Last night copy cheyyakunda ippude start cheyyi 😅
+EXAM_ASSIGN|t|⏰ Deadline {date}, {time}. {course} assignment – late submission ki marks cut ra ✂️
+EXAM_ASSIGN|t|✍️ Assignment rayadam boring, kani marks free ga vastai. {course} {countdown}
+EXAM_ASSIGN|t|🖨️ Print/upload chesava? {course} assignment {countdown} 📤
+EXAM_ASSIGN|t|😬 Friend ni adigi copy cheyyadaniki time ledu ika! {course} {countdown}
+EXAM_ASSIGN|h|📄 {course} assignment {countdown}! Last raat copy mat kar, abhi shuru kar 😅
+EXAM_ASSIGN|h|⏰ Deadline {date}, {time}. {course} assignment – late diya toh marks katenge ✂️
+EXAM_ASSIGN|h|✍️ Assignment boring hai, par marks free mein milte hain. {course} {countdown}
+EXAM_ASSIGN|h|🖨️ Print/upload kiya? {course} assignment {countdown} 📤
+EXAM_ASSIGN|h|😬 Dost se copy karne ka time bhi nahi bacha! {course} {countdown}
+EXAM_SEM_FAR|t|🗓️ Sem exams {countdown} – {course}. Ippudu rojuki 30 min chadivite last lo tension undadu 😌
+EXAM_SEM_FAR|t|🐢 Slow and steady – {course} sem {countdown}. Oka unit ee week 📚
+EXAM_SEM_FAR|t|📌 {course} sem exam {date}. Inka time undi, kani "inka time undi" ane mata danger 😂
+EXAM_SEM_FAR|t|🧩 Previous papers collect chesko, {course} sem {countdown} 📂
+EXAM_SEM_FAR|h|🗓️ Sem exams {countdown} – {course}. Roz 30 min padha toh end mein tension nahi 😌
+EXAM_SEM_FAR|h|🐢 Slow and steady – {course} sem {countdown}. Is hafte ek unit 📚
+EXAM_SEM_FAR|h|📌 {course} sem exam {date}. Abhi time hai, par "abhi time hai" sabse khatarnak line hai 😂
+EXAM_SEM_FAR|h|🧩 Previous papers collect kar le, {course} sem {countdown} 📂
+EXAM_SEM_NEAR|t|📚 {course} sem {countdown}! Ippudu serious mode on cheyyi ra 🔥
+EXAM_SEM_NEAR|t|📝 Important questions list ready cheskoo – {course} {countdown}
+EXAM_SEM_NEAR|t|⏳ Weeks lo count chestunnam ippudu – {course} sem {countdown}. Reels taggiddam 📵
+EXAM_SEM_NEAR|t|🤝 Group study plan cheyyi, {course} sem {countdown}. Kani gossip study kaadu 😂
+EXAM_SEM_NEAR|h|📚 {course} sem {countdown}! Ab serious mode on kar 🔥
+EXAM_SEM_NEAR|h|📝 Important questions ki list bana le – {course} {countdown}
+EXAM_SEM_NEAR|h|⏳ Ab hafton mein gin rahe hain – {course} sem {countdown}. Reels kam karo 📵
+EXAM_SEM_NEAR|h|🤝 Group study plan kar, {course} sem {countdown}. Par gossip study nahi 😂
+EXAM_SEM_FINAL|t|🚨 {course} sem exam {countdown}! Revision, revision, revision 🔁
+EXAM_SEM_FINAL|t|🌙 Night out kante 6 hours nidra better ra. {course} {countdown} 😴
+EXAM_SEM_FINAL|t|📋 Hall ticket download chesava? {course} sem {countdown} 🎫
+EXAM_SEM_FINAL|t|💪 Last stretch! {course} {countdown}. Nuvvu cheyagalav ra 🍀
+EXAM_SEM_FINAL|h|🚨 {course} sem exam {countdown}! Revision, revision, revision 🔁
+EXAM_SEM_FINAL|h|🌙 Night out se 6 ghante ki neend better hai. {course} {countdown} 😴
+EXAM_SEM_FINAL|h|📋 Hall ticket download kiya? {course} sem {countdown} 🎫
+EXAM_SEM_FINAL|h|💪 Last stretch! {course} {countdown}. Tu kar lega 🍀
+EXAM_ANY|t|📚 {course} {exam} {countdown}. Ippude plan cheste last lo panic undadu 😌
+EXAM_ANY|t|🎯 {course} {exam} {date} na. Chinna chinna steps lo prepare avvu 👣
+EXAM_ANY|t|⏰ Reminder ra: {course} {exam} {countdown}. Books dust dulipi teyyi 📖
+EXAM_ANY|t|💡 Topper avvakkarledu, pass avvadaniki plan kavali. {course} {exam} {countdown} 😂
+EXAM_ANY|t|🔥 {course} {exam} {countdown} – focus mode on 🎧
+EXAM_ANY|t|🍀 {course} {exam} ki all the best in advance ra! {countdown}
+EXAM_ANY|h|📚 {course} {exam} {countdown}. Abhi plan kiya toh end mein panic nahi 😌
+EXAM_ANY|h|🎯 {course} {exam} {date} ko. Chhote chhote steps mein tayyari kar 👣
+EXAM_ANY|h|⏰ Reminder: {course} {exam} {countdown}. Kitabon ki dhool jhaad 📖
+EXAM_ANY|h|💡 Topper nahi banna, pass hone ka plan chahiye. {course} {exam} {countdown} 😂
+EXAM_ANY|h|🔥 {course} {exam} {countdown} – focus mode on 🎧
+EXAM_ANY|h|🍀 {course} {exam} ke liye advance mein all the best! {countdown}
+
+# ---------------- Morning summary ----------------
+MORNING_SUMMARY|t|☀️ Good morning ra! Ivala {count} classes, first {first_course} {first_time} ki 🏫
+MORNING_SUMMARY|t|📋 Ivalti plan: {count} classes. {first_course} tho start – {first_time} ⏰
+MORNING_SUMMARY|t|🌅 Lev mama, {first_course} {first_time} ki undi. Total {count} classes ivala 💪
+MORNING_SUMMARY|t|🎒 Bag ready chesko – {count} classes, {first_time} nunchi start 📚
+MORNING_SUMMARY|t|☕ Chai taagi start cheddam: {first_course} {first_time}, inka {count} classes 😎
+MORNING_SUMMARY|t|💯 Ivala full attendance target! {count} classes, first {first_course} 🎯
+MORNING_SUMMARY|h|☀️ Good morning! Aaj {count} classes, pehli {first_course} {first_time} pe 🏫
+MORNING_SUMMARY|h|📋 Aaj ka plan: {count} classes. Shuruaat {first_course} se – {first_time} ⏰
+MORNING_SUMMARY|h|🌅 Uth ja bhai, {first_course} {first_time} pe hai. Aaj total {count} classes 💪
+MORNING_SUMMARY|h|🎒 Bag ready kar – {count} classes, {first_time} se shuru 📚
+MORNING_SUMMARY|h|☕ Chai pi aur shuru: {first_course} {first_time}, total {count} classes 😎
+MORNING_SUMMARY|h|💯 Aaj full attendance target! {count} classes, pehli {first_course} 🎯
+MORNING_FREE|t|🎉 Ivala classes levu ra! Rest teesko, kani assignments marchipoku 😉
+MORNING_FREE|t|😴 No classes today – guilt free nidra allowed 🛌
+MORNING_FREE|t|🏖️ Free day! Pending record work complete cheste inka better 📓
+MORNING_FREE|t|📺 Classes levu, kani full day series chudaku ra 😂
+MORNING_FREE|h|🎉 Aaj koi class nahi! Aaram kar, par assignments mat bhoolna 😉
+MORNING_FREE|h|😴 No classes today – bina guilt ke so ja 🛌
+MORNING_FREE|h|🏖️ Free day! Pending record ka kaam kar liya toh aur badhiya 📓
+MORNING_FREE|h|📺 Classes nahi hain, par poora din series mat dekh 😂
+
+# ---------------- Weekend prep ----------------
+WEEKEND_OVERVIEW|t|📚 Next week {count} exams ra, first {first_exam} {first_day}. Weekend lo konchem chaduvu 😅
+WEEKEND_OVERVIEW|t|🗓️ Weekend plan: {count} exams vastunnai. {first_exam} tho start ({first_day}) 📝
+WEEKEND_OVERVIEW|t|😬 {first_day} {first_exam} undi. Sunday full rest ante kudaradu ra 😂
+WEEKEND_OVERVIEW|t|🎯 Weekend lo 2 hours chadivite next week tension free. {count} exams 💪
+WEEKEND_OVERVIEW|h|📚 Agle hafte {count} exams, pehla {first_exam} {first_day} ko. Weekend mein thoda padh 😅
+WEEKEND_OVERVIEW|h|🗓️ Weekend plan: {count} exams aa rahe hain. Shuruaat {first_exam} se ({first_day}) 📝
+WEEKEND_OVERVIEW|h|😬 {first_day} ko {first_exam} hai. Poora Sunday aaram nahi chalega 😂
+WEEKEND_OVERVIEW|h|🎯 Weekend mein 2 ghante padha toh agla hafta tension free. {count} exams 💪
+WEEKEND_PROGRESS|t|📈 Saturday check: {first_exam} ki prep ela undi? Oka unit ayina ayyindaa? 📚
+WEEKEND_PROGRESS|t|☕ Chinna break, tarvata inko topic. {first_exam} {first_day} 💪
+WEEKEND_PROGRESS|t|🙂 Half prep ayina parledu, ippudu continue cheyyi. {count} exams vastunnai
+WEEKEND_PROGRESS|h|📈 Saturday check: {first_exam} ki tayyari kaisi hai? Ek unit hua? 📚
+WEEKEND_PROGRESS|h|☕ Chhota break, phir ek aur topic. {first_exam} {first_day} 💪
+WEEKEND_PROGRESS|h|🙂 Aadhi tayyari bhi chalegi, ab continue kar. {count} exams aa rahe hain
+WEEKEND_FOCUS|t|☀️ Sunday focus: {first_exam} ki important questions okasari chudu 📝
+WEEKEND_FOCUS|t|📵 2 hours phone pakkana pettu, {first_exam} prep cheyyi. Tarvata reward 🍕
+WEEKEND_FOCUS|t|🎧 Lo-fi pettukoni {first_exam} revise cheyyi ra, {first_day} exam 📚
+WEEKEND_FOCUS|h|☀️ Sunday focus: {first_exam} ke important questions ek baar dekh le 📝
+WEEKEND_FOCUS|h|📵 2 ghante phone side mein, {first_exam} ki tayyari. Phir reward 🍕
+WEEKEND_FOCUS|h|🎧 Lo-fi laga aur {first_exam} revise kar, {first_day} ko exam 📚
+WEEKEND_FINAL|t|🌙 Repu week start. {first_exam} {first_day} – bag, notes ready cheskoni padukko 😴
+WEEKEND_FINAL|t|📋 Sunday night checklist: notes ✅ hall ticket ✅ alarm ✅ – {first_exam} 🍀
+WEEKEND_FINAL|t|😌 Weekend aipoyindi, kani prep chesav kada. {first_exam} ki all the best ra
+WEEKEND_FINAL|h|🌙 Kal se hafta shuru. {first_exam} {first_day} – bag, notes ready karke so ja 😴
+WEEKEND_FINAL|h|📋 Sunday raat checklist: notes ✅ hall ticket ✅ alarm ✅ – {first_exam} 🍀
+WEEKEND_FINAL|h|😌 Weekend khatam, par tayyari ki hai na. {first_exam} ke liye all the best
+WEEKEND_FREE|t|😎 Next week exams levu ra! Weekend ni full enjoy cheyyi 🎉
+WEEKEND_FREE|t|🏖️ Exams ledu, tension ledu. Kani records complete chesukovachu 😉
+WEEKEND_FREE|t|🍿 Free weekend! Movie plan cheyyi, assignments ki konchem time ivvu 📓
+WEEKEND_FREE|h|😎 Agle hafte koi exam nahi! Weekend full enjoy kar 🎉
+WEEKEND_FREE|h|🏖️ Exam nahi, tension nahi. Par records complete kar sakta hai 😉
+WEEKEND_FREE|h|🍿 Free weekend! Movie plan kar, assignments ko thoda time de 📓
+WEEKEND_ANY|t|📅 Weekend vachindi ra – rest + konchem revision = perfect combo 😎
+WEEKEND_ANY|t|🛌 Saturday nidra full, Sunday konchem chaduvu. Deal? 🤝
+WEEKEND_ANY|t|🎯 Next week ki chinna plan veyyi, Monday tension undadu 📋
+WEEKEND_ANY|h|📅 Weekend aa gaya – aaram + thoda revision = perfect combo 😎
+WEEKEND_ANY|h|🛌 Saturday ko poori neend, Sunday ko thoda padhai. Deal? 🤝
+WEEKEND_ANY|h|🎯 Agle hafte ka chhota plan bana le, Monday ko tension nahi 📋

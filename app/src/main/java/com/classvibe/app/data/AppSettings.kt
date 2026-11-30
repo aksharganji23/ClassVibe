@@ -70,6 +70,8 @@ data class AppPrefs(
     val themeMode: ThemeMode = ThemeMode.UNSET,
     /** Bottom dock see-through amount, 0 (solid) … 85 (very transparent). */
     val dockTransparency: Int = 30,
+    /** 0 = compact, 1 = normal, 2 = large */
+    val dockSize: Int = 1,
     // Class reminders
     val remindersEnabled: Boolean = true,
     /** Placement training: tab + reminders (asked once). */
@@ -103,6 +105,14 @@ data class AppPrefs(
     // Semester
     val semesterStartEpochDay: Long? = null,
     val semesterEndEpochDay: Long? = null,
+    // 📅 Semester calendar
+    val calendarAsked: Boolean = false,
+    /** "AY 2026-27 Odd Semester · 4 Aug – 28 Nov" – empty when none imported. */
+    val calendarSummary: String = "",
+    /** Swapped working days: epochDay → weekday (1 = Mon) whose timetable runs that day. */
+    val daySwaps: Map<Long, Int> = emptyMap(),
+    /** epochDay → windows with no classes ("Club activities 11 AM – 5 PM"). */
+    val noClassWindows: Map<Long, List<IntRange>> = emptyMap(),
     // Updates
     val updateChecks: Boolean = true,
     val betaUpdates: Boolean = false,
@@ -130,6 +140,7 @@ object AppSettings {
     object Keys {
         val THEME = stringPreferencesKey("theme_mode")
         val DOCK_TRANSPARENCY = intPreferencesKey("dock_transparency")
+        val DOCK_SIZE = intPreferencesKey("dock_size")
         val REMINDERS = booleanPreferencesKey("reminders_enabled")
         val TRAINING = booleanPreferencesKey("training_enabled")
         val TRAINING_ASKED = booleanPreferencesKey("training_asked")
@@ -156,6 +167,10 @@ object AppSettings {
         val WEEKEND_NO_EXAM = booleanPreferencesKey("weekend_no_exam_message")
         val SEM_START = longPreferencesKey("semester_start")
         val SEM_END = longPreferencesKey("semester_end")
+        val CAL_ASKED = booleanPreferencesKey("calendar_asked")
+        val CAL_SUMMARY = stringPreferencesKey("calendar_summary")
+        val DAY_SWAPS = stringSetPreferencesKey("day_swaps")           // "epochDay:weekday"
+        val NO_CLASS_WINDOWS = stringSetPreferencesKey("no_class_windows") // "epochDay:660-1020,540-660"
         val UPDATES = booleanPreferencesKey("update_checks")
         val BETA = booleanPreferencesKey("beta_updates")
         val SKIPPED = stringPreferencesKey("skipped_version")
@@ -186,6 +201,7 @@ object AppSettings {
     private fun fromPrefs(p: Preferences) = AppPrefs(
         themeMode = p[Keys.THEME]?.let { v -> ThemeMode.entries.firstOrNull { it.name == v } } ?: ThemeMode.UNSET,
         dockTransparency = (p[Keys.DOCK_TRANSPARENCY] ?: 30).coerceIn(0, 85),
+        dockSize = (p[Keys.DOCK_SIZE] ?: 1).coerceIn(0, 2),
         remindersEnabled = p[Keys.REMINDERS] ?: true,
         trainingEnabled = p[Keys.TRAINING] ?: false,
         trainingAsked = p[Keys.TRAINING_ASKED] ?: false,
@@ -214,6 +230,21 @@ object AppSettings {
         weekendNoExamMessage = p[Keys.WEEKEND_NO_EXAM] ?: false,
         semesterStartEpochDay = p[Keys.SEM_START],
         semesterEndEpochDay = p[Keys.SEM_END],
+        calendarAsked = p[Keys.CAL_ASKED] ?: false,
+        calendarSummary = p[Keys.CAL_SUMMARY].orEmpty(),
+        daySwaps = (p[Keys.DAY_SWAPS] ?: emptySet()).mapNotNull { e ->
+            val (d, w) = e.split(':').let { if (it.size == 2) it[0] to it[1] else return@mapNotNull null }
+            val day = d.toLongOrNull(); val wd = w.toIntOrNull()
+            if (day != null && wd != null && wd in 1..7) day to wd else null
+        }.toMap(),
+        noClassWindows = (p[Keys.NO_CLASS_WINDOWS] ?: emptySet()).mapNotNull { e ->
+            val day = e.substringBefore(':').toLongOrNull() ?: return@mapNotNull null
+            val ranges = e.substringAfter(':').split(',').mapNotNull { r ->
+                val a = r.substringBefore('-').toIntOrNull(); val b = r.substringAfter('-').toIntOrNull()
+                if (a != null && b != null && b > a) a until b else null
+            }
+            if (ranges.isEmpty()) null else day to ranges
+        }.toMap(),
         updateChecks = p[Keys.UPDATES] ?: true,
         betaUpdates = p[Keys.BETA] ?: false,
         skippedVersion = p[Keys.SKIPPED].orEmpty(),
@@ -230,6 +261,7 @@ object AppSettings {
     suspend fun setTheme(context: Context, mode: ThemeMode) = update(context) { it[Keys.THEME] = mode.name }
 
     suspend fun setDockTransparency(context: Context, value: Int) = update(context) { it[Keys.DOCK_TRANSPARENCY] = value.coerceIn(0, 85) }
+    suspend fun setDockSize(context: Context, value: Int) = update(context) { it[Keys.DOCK_SIZE] = value.coerceIn(0, 2) }
 
     suspend fun setLeads(context: Context, leads: Set<Int>) =
         update(context) { it[Keys.LEADS] = leads.map { l -> l.toString() }.toSet() }

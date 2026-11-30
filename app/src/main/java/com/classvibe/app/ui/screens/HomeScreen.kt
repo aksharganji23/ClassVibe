@@ -77,6 +77,7 @@ fun HomeScreen(
     update: UpdateInfo?,
     downloadProgress: Int?,
     onOpenDownloads: () -> Unit = {},
+    calendarHeadsUp: String? = null,
     notificationsEnabled: Boolean,
     exactAlarmsAllowed: Boolean,
     onEnableNotifications: () -> Unit,
@@ -120,6 +121,18 @@ fun HomeScreen(
         }
         if (!exactAlarmsAllowed) item {
             WarningBanner("Allow \"Alarms & reminders\" so reminders arrive exactly on time.", "Allow", onAllowExactAlarms)
+        }
+        // 📅 From the semester calendar: holiday tomorrow, exam week coming, no-class slot today…
+        calendarHeadsUp?.let { msg ->
+            item {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(msg, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.padding(16.dp))
+                }
+            }
         }
         // 🎯 Placement training today / tomorrow
         trainingNext?.let { t ->

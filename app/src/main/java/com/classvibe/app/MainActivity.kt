@@ -92,7 +92,8 @@ import com.classvibe.app.ui.theme.Cv
 import com.classvibe.app.util.AppShortcuts
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import com.classvibe.app.ui.components.DOCK_SPACE
+import com.classvibe.app.ui.components.dockSpace
+import com.classvibe.app.ui.components.DOCK_BOTTOM
 import com.classvibe.app.ui.components.DockItem
 import com.classvibe.app.ui.components.FloatingDock
 import com.classvibe.app.ui.components.LocalDockPadding
@@ -137,7 +138,7 @@ private enum class AppTab(val title: String, val icon: ImageVector) {
 }
 
 /** Full-screen pages opened on top of the tabs (back arrow / back gesture closes them). */
-private enum class Overlay(val title: String) { SETTINGS("Settings"), IMPORT("Import timetable"), QR("QR sharing") }
+private enum class Overlay(val title: String) { SETTINGS("Settings"), IMPORT("Import timetable"), QR("QR sharing"), CALENDAR("Semester calendar"), FEEDBACK("Feedback") }
 
 @Composable
 private fun AppRoot(requestedTab: MutableIntState, requestedAction: MutableState<String?>) {
@@ -180,6 +181,7 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
     val cloudBackup by vm.cloudBackup.collectAsStateWithLifecycle()
     val downloadProgress by vm.downloadProgress.collectAsStateWithLifecycle()
     val training by vm.training.collectAsStateWithLifecycle()
+    val savedCalendar by vm.savedCalendar.collectAsStateWithLifecycle()
     var overlay by rememberSaveable { mutableStateOf<Overlay?>(null) }
     var showNextClass by remember { mutableStateOf(false) }
     var openBunk by remember { mutableStateOf(false) }
@@ -325,8 +327,12 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                     notificationsEnabled = notificationsOk, exactAlarmsAllowed = exactOk,
                     onEnableNotifications = openNotificationSettings, onAllowExactAlarms = openExactAlarmSettings,
                     cloudBackup = cloudBackup,
-                    onOpenQr = { overlay = Overlay.QR }
+                    onOpenQr = { overlay = Overlay.QR },
+                    onOpenCalendar = { overlay = Overlay.CALENDAR },
+                    onOpenFeedback = { overlay = Overlay.FEEDBACK }
                 )
+                Overlay.CALENDAR -> com.classvibe.app.ui.screens.CalendarImportScreen(vm, prefs) { overlay = null }
+                Overlay.FEEDBACK -> com.classvibe.app.ui.screens.FeedbackScreen(vm) { overlay = null }
                 Overlay.QR -> QrShareScreen(vm, scanState, classes)
                 Overlay.IMPORT -> ImportScreen(
                     state = importState,
@@ -350,7 +356,7 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                     onSave = { importVm.save { overlay = null; goTo(AppTab.TODAY) } }
                 )
                 null -> Box(Modifier.fillMaxSize().nestedScroll(dockScroll)) {
-                    androidx.compose.runtime.CompositionLocalProvider(LocalDockPadding provides DOCK_SPACE) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalDockPadding provides dockSpace(prefs.dockSize)) {
                     HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                     // Premium page transition: neighbouring pages fade and shrink slightly while swiping.
                     Box(
@@ -368,6 +374,7 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                             trainingTotal = training.size,
                             onOpenTraining = { goTo(AppTab.TRAINING) },
                             onOpenDownloads = { vm.openDownloads() },
+                            calendarHeadsUp = com.classvibe.app.data.CalendarPlan.headsUp(savedCalendar, now.toLocalDate()),
                             classes = classes, exams = exams, attendance = attendance, holidays = holidays, prefs = prefs, now = now,
                             update = update, downloadProgress = downloadProgress,
                             notificationsEnabled = notificationsOk, exactAlarmsAllowed = exactOk,
@@ -414,7 +421,7 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                     }
                     androidx.compose.animation.AnimatedVisibility(
                         visible = dockVisible,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = DOCK_BOTTOM),
                         enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 300f)) { it * 2 } +
                             androidx.compose.animation.fadeIn(),
                         exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(220)) { it * 2 } +
@@ -425,6 +432,7 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                             position = pagerState.currentPage + pagerState.currentPageOffsetFraction,
                             selected = pagerState.targetPage,
                             transparency = prefs.dockTransparency,
+                            dockSize = prefs.dockSize,
                             onSelect = { i ->
                                 scope.launch {
                                     pagerState.animateScrollToPage(
@@ -453,6 +461,25 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
             },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.setTrainingEnabled(true) }) { Text("Yes, I'm in training") } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { vm.dismissTrainingQuestion() }) { Text("No") } }
+        )
+    }
+
+    // Asked once (after the training question): does the college give a semester calendar?
+    if (prefs.trainingAsked && !prefs.calendarAsked && !showWhatsNew && overlay == null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { },
+            title = { Text("📅 Semester calendar?") },
+            text = {
+                Text(
+                    "Does your college give a day-wise semester / academic calendar (PDF, photo or Excel)?\n\n" +
+                        "Upload it and ClassVibe will skip reminders on holidays and exam days, follow swapped working days, " +
+                        "count real class days for attendance and remind you before exam weeks.\n\nYou can do this any time in ⚙️ Settings."
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { vm.dismissCalendarQuestion(); overlay = Overlay.CALENDAR }) { Text("Yes, upload it") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { vm.dismissCalendarQuestion() }) { Text("No / later") } }
         )
     }
 

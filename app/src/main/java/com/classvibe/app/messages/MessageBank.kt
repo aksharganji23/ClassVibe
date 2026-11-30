@@ -13,7 +13,7 @@ import kotlin.random.Random
 private val Context.historyStore by preferencesDataStore(name = "message_history")
 
 /**
- * 600+ offline notification messages (assets/messages.txt) with:
+ * 1000+ offline notification messages (assets/messages.txt) with:
  *  - category + style filtering (Classic mix, Savage, Motivational, Tenglish, Hinglish)
  *  - per-category no-repeat window (~75% of the category must be used before a repeat)
  *  - "never twice for the same exam" tracking
@@ -93,7 +93,12 @@ object MessageBank {
             available.firstOrNull { c -> r -= c.weight; r <= 0 }?.category ?: available.last().category
         }
 
+        // Tenglish/Hinglish lines written for this exact moment (lab, 10 min before, exam day…) come first.
+        val langInCategory = if (langStyle != null && chosenCategory != null)
+            all.filter { it.category == chosenCategory && it.style == langStyle } else emptyList()
+
         var pool: List<Line> = when {
+            langInCategory.isNotEmpty() && (langPool.isEmpty() || Random.nextDouble() < 0.8) -> langInCategory
             langPool.isNotEmpty() && (chosenCategory == null || Random.nextDouble() < 0.7) -> langPool
             chosenCategory == null -> emptyList()
             else -> {

@@ -30,9 +30,17 @@ object ClassCalendar {
         return if (c.weekParity == 1) odd else !odd
     }
 
+    /** Which weekday's timetable runs on [date] (a swapped Saturday can run Monday's classes). */
+    fun timetableDay(date: LocalDate, prefs: AppPrefs): Int = prefs.daySwaps[date.toEpochDay()] ?: date.dayOfWeek.value
+
+    /** True when the semester calendar says "no classes" during this class's time (club activities, make-up tests). */
+    fun inNoClassWindow(c: ClassSchedule, date: LocalDate, prefs: AppPrefs): Boolean =
+        prefs.noClassWindows[date.toEpochDay()]?.any { w -> c.startMinutes < w.last + 1 && c.endMinutes > w.first } == true
+
     /** Scheduled on this date (ignores holidays and cancellations). */
     fun isScheduled(c: ClassSchedule, date: LocalDate, prefs: AppPrefs): Boolean =
-        date.dayOfWeek.value == c.dayOfWeek && inSemester(date, prefs) && parityMatches(c, date, prefs)
+        timetableDay(date, prefs) == c.dayOfWeek && inSemester(date, prefs) && parityMatches(c, date, prefs) &&
+            !inNoClassWindow(c, date, prefs)
 
     fun holidayOn(date: LocalDate, holidays: List<Holiday>): Holiday? =
         holidays.firstOrNull { it.contains(date.toEpochDay()) }

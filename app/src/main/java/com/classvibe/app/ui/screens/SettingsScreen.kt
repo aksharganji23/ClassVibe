@@ -106,7 +106,9 @@ fun SettingsScreen(
     onEnableNotifications: () -> Unit,
     onAllowExactAlarms: () -> Unit,
     cloudBackup: Boolean,
-    onOpenQr: () -> Unit
+    onOpenQr: () -> Unit,
+    onOpenCalendar: () -> Unit = {},
+    onOpenFeedback: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var showCalendar by remember { mutableStateOf(false) }
@@ -292,6 +294,31 @@ fun SettingsScreen(
             }
         }
 
+        // ------------------------------------------------ Semester calendar
+        item {
+            SectionCard("📅 Semester calendar", prefs.calendarSummary.ifBlank { "Not added" }) {
+                Text(
+                    "Upload your college's day-wise academic calendar (PDF, photo, Excel or CSV). Holidays, exam weeks, " +
+                        "swapped working days and no-class slots are applied to reminders and attendance.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedButton(onClick = onOpenCalendar) {
+                    Text(if (prefs.calendarSummary.isBlank()) "📄 Add semester calendar" else "📅 View / update calendar")
+                }
+            }
+        }
+
+        // ------------------------------------------------ Feedback
+        item {
+            SectionCard("💬 Feedback", "Help shape ClassVibe") {
+                Text(
+                    "This is an early version – tell me what's great, what's broken, and one feature you'd love next.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedButton(onClick = onOpenFeedback) { Text("💬 Send feedback") }
+            }
+        }
+
         // ------------------------------------------------ Placement training
         item {
             val trainingDays by vm.training.collectAsState()
@@ -367,14 +394,26 @@ fun SettingsScreen(
                 var dock by remember(prefs.dockTransparency) { mutableStateOf(prefs.dockTransparency.toFloat()) }
                 Text("Dock transparency: ${dock.toInt()}%", style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    "0% = solid • 85% = very see-through glass",
+                    "0% = solid • 85% = frosted glass (kept readable)",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 androidx.compose.material3.Slider(
                     value = dock, onValueChange = { dock = it }, valueRange = 0f..85f, steps = 16,
                     onValueChangeFinished = { vm.setDockTransparency(dock.toInt()) }
                 )
-                com.classvibe.app.ui.components.DockPreview(dock.toInt())
+                Text("Dock size", style = MaterialTheme.typography.bodyLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Compact", "Normal", "Large").forEachIndexed { i, label ->
+                        androidx.compose.material3.FilterChip(
+                            selected = prefs.dockSize == i, onClick = { vm.setDockSize(i) }, label = { Text(label) }
+                        )
+                    }
+                }
+                Text(
+                    "Compact hides the names. Tip: slide your finger along the dock to switch tabs.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                com.classvibe.app.ui.components.DockPreview(dock.toInt(), prefs.dockSize, if (prefs.trainingEnabled) 5 else 4)
             }
         }
 

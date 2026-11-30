@@ -16,7 +16,7 @@ plugins {
 // versionCode = MAJOR*1_000_000 + MINOR*10_000 + PATCH*100 + (beta number, or 99 for final)
 //   1.1.0-beta.1 -> 1010001     1.1.0 -> 1010099     1.2.3 -> 1020399
 // ---------------------------------------------------------------------------
-val appVersion: String = (project.findProperty("classvibe.version") as String?)?.removePrefix("v") ?: "1.7.0"
+val appVersion: String = (project.findProperty("classvibe.version") as String?)?.removePrefix("v") ?: "1.8.0"
 
 fun versionCodeOf(name: String): Int {
     val core = name.substringBefore('-')
@@ -27,6 +27,11 @@ fun versionCodeOf(name: String): Int {
 }
 
 // GitHub repository used by the in-app updater ("owner/repo").
+/** Google Apps Script "Web app" URL that writes feedback into your Google Sheet (GitHub secret FEEDBACK_URL). */
+val feedbackUrl: String = System.getenv("CLASSVIBE_FEEDBACK_URL")?.takeIf { it.isNotBlank() }
+    ?: (project.findProperty("classvibe.feedbackUrl") as String?) ?: ""
+val feedbackKey: String = System.getenv("CLASSVIBE_FEEDBACK_KEY")?.takeIf { it.isNotBlank() }
+    ?: (project.findProperty("classvibe.feedbackKey") as String?) ?: "classvibe"
 val githubRepo: String = (project.findProperty("classvibe.githubRepo") as String?) ?: "YOUR_GITHUB_USERNAME/ClassVibe"
 
 // ---------------------------------------------------------------------------
@@ -55,6 +60,8 @@ android {
         versionName = appVersion
         vectorDrawables { useSupportLibrary = true }
         buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
+        buildConfigField("String", "FEEDBACK_URL", "\"$feedbackUrl\"")
+        buildConfigField("String", "FEEDBACK_KEY", "\"$feedbackKey\"")
     }
 
     signingConfigs {

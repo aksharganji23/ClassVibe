@@ -1,0 +1,80 @@
+package com.classvibe.app.feedback
+
+import android.content.Context
+import android.os.Build
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import com.classvibe.app.BuildConfig
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.TimeUnit
+
+/**
+ * 💬 Feedback → your Google Sheet (via a Google Apps Script web app; see GUIDE.md › Feedback).
+ * Only what the user types + app/phone version is sent – never the timetable or attendance.
+ * Offline? It waits and sends automatically when there's internet.
+ */
+object Feedback {
+    const val MAX_TEXT = 2000
+    const val MAX_FEATURE = 500
+
+    /** True when this build has a feedback sheet configured. */
+    val configured: Boolean get() = BuildConfig.FEEDBACK_URL.startsWith("https://")
+
+    fun payload(rating: Int, text: String, feature: String, contact: String): String = JSONObject()
+        .put("key", BuildConfig.FEEDBACK_KEY)
+        .put("rating", rating.coerceIn(0, 5))
+        .put("feedback", text.trim().take(MAX_TEXT))
+        .put("feature", feature.trim().take(MAX_FEATURE))
+        .put("contact", contact.trim().take(120))
+        .put("appVersion", BuildConfig.VERSION_NAME)
+        .put("android", "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+        .put("device", "${Build.MANUFACTURER} ${Build.MODEL}".take(80))
+        .toString()
+
+    fun enqueue(context: Context, json: String) {
+        val req = OneTimeWorkRequestBuilder<FeedbackWorker>()
+            .setInputData(workDataOf("json" to json))
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(context).enqueue(req)
+    }
+
+    /** POSTs the JSON. Apps Script answers with a redirect after saving – that counts as success. */
+    fun post(json: String): Boolean {
+        val conn = (URL(BuildConfig.FEEDBACK_URL).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            instanceFollowRedirects = false
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            setRequestProperty("Content-Type", "text/plain;charset=utf-8")
+        }
+        return try {
+            conn.outputStream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+            conn.responseCode in 200..399
+        } finally {
+            conn.disconnect()
+        }
+    }
+}
+
+class FeedbackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val json = inputData.getString("json") ?: return Result.failure()
+        if (!Feedback.configured) return Result.failure()
+        return try {
+            if (Feedback.post(json)) Result.success() else if (runAttemptCount < 8) Result.retry() else Result.failure()
+        } catch (e: Exception) {
+            if (runAttemptCount < 8) Result.retry() else Result.failure()
+        }
+    }
+}

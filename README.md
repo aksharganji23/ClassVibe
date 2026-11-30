@@ -13,7 +13,8 @@ An offline Android timetable that reminds you before every class – with jokes.
 
 ## What is ClassVibe?
 
-- 🔔 **Funny class reminders** – 600+ lines in 6 styles (incl. Tenglish & Hinglish), at the times you choose.
+- 🔔 **Funny class reminders** – 1000+ lines in 6 styles (incl. Tenglish & Hinglish), written for every reminder time.
+- 📅 **Semester calendar import** – upload your college's academic calendar; holidays, exam weeks and swapped days are applied automatically.
 - 📸 **Import your timetable** from a screenshot, photo or CSV – read on your phone, nothing uploaded.
 - 📝 **Exam planner** with countdown reminders, plus weekend prep.
 - 📊 **Attendance & bunk planner** – know exactly how many classes you can skip and stay above 75%.

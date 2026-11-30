@@ -130,11 +130,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun resync() = io(Dispatchers.IO) { ReminderScheduler.rescheduleAll(context) }
 
+    companion object {
+        /** Holidays added by the semester calendar start with this (so a re-import replaces only them). */
+        const val CAL_TAG = "📅 "
+        const val CAL_EXAM_NOTE = "📅 From your semester calendar: "
+    }
+
     // =============================================================== settings
 
     fun setTheme(mode: ThemeMode) = io { AppSettings.setTheme(context, mode) }
 
     fun setDockTransparency(value: Int) = io { AppSettings.setDockTransparency(context, value) }
+    fun setDockSize(value: Int) = io { AppSettings.setDockSize(context, value) }
 
     // =============================================================== placement training
 
@@ -153,6 +160,147 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else com.classvibe.app.notifications.ReminderScheduler.cancelTraining(context, it.id)
         }
         toast(if (enabled) "🎯 Placement training added – ${trainingDao.getAll().size} days" else "Training tab hidden (your days are kept)")
+    }
+
+    // =============================================================== 📅 semester calendar
+
+    data class CalendarImportUi(
+        val busy: Boolean = false,
+        val progress: String? = null,
+        val error: String? = null,
+        val table: com.classvibe.app.data.CalTable? = null,
+        val audience: Int? = null,
+        val days: List<com.classvibe.app.data.CalDay> = emptyList()
+    )
+
+    private val _calendarUi = MutableStateFlow(CalendarImportUi())
+    val calendarUi: StateFlow<CalendarImportUi> = _calendarUi.asStateFlow()
+
+    private val _savedCalendar = MutableStateFlow(com.classvibe.app.data.CalendarStore.load(app)?.days ?: emptyList())
+    /** The imported calendar (empty when none). */
+    val savedCalendar: StateFlow<List<com.classvibe.app.data.CalDay>> = _savedCalendar.asStateFlow()
+
+    private var lastFeedbackAt = 0L
+
+    /** Queues feedback (sent when online). One per minute to stop accidental double-sends. */
+    fun sendFeedback(json: String) {
+        val now = System.currentTimeMillis()
+        if (now - lastFeedbackAt < 60_000) { toast("Feedback already sent – thanks! 🙏"); return }
+        lastFeedbackAt = now
+        com.classvibe.app.feedback.Feedback.enqueue(context, json)
+        toast("💬 Thanks for the feedback!")
+    }
+
+    fun dismissCalendarQuestion() = io { AppSettings.update(context) { it[AppSettings.Keys.CAL_ASKED] = true } }
+
+    /** Opens the review screen with the saved calendar (to change the audience or fix a day). */
+    fun editSavedCalendar() {
+        val saved = com.classvibe.app.data.CalendarStore.load(context) ?: return
+        val table = com.classvibe.app.data.CalTable(saved.headers, saved.rows)
+        _calendarUi.value = CalendarImportUi(table = table, audience = saved.audience, days = saved.days)
+    }
+
+    fun readCalendar(uri: android.net.Uri) = io {
+        _calendarUi.value = CalendarImportUi(busy = true, progress = "Opening the file…")
+        try {
+            val table = com.classvibe.app.data.CalendarReader.read(context, uri) { msg ->
+                _calendarUi.value = _calendarUi.value.copy(progress = msg)
+            }
+            val audience = table.defaultStudentAudience()
+            val days = com.classvibe.app.data.CalendarClassifier.classifyTable(table, audience)
+            _calendarUi.value = CalendarImportUi(table = table, audience = audience, days = days)
+        } catch (e: com.classvibe.app.data.CalendarReader.Unreadable) {
+            _calendarUi.value = CalendarImportUi(error = e.message)
+        } catch (e: Exception) {
+            _calendarUi.value = CalendarImportUi(error = "Couldn't read that calendar (${e.message ?: e.javaClass.simpleName}). Try the PDF, an .xlsx/.csv or a clearer photo.")
+        }
+    }
+
+    /** "For UG Students" / "UG/PG Final Year" / … – re-reads every day for that group. */
+    fun setCalendarAudience(index: Int?) {
+        val ui = _calendarUi.value
+        val table = ui.table ?: return
+        _calendarUi.value = ui.copy(audience = index, days = com.classvibe.app.data.CalendarClassifier.classifyTable(table, index))
+    }
+
+    fun editCalendarDay(day: com.classvibe.app.data.CalDay) {
+        val ui = _calendarUi.value
+        _calendarUi.value = ui.copy(days = ui.days.map { if (it.date == day.date) day.copy(confidence = 2) else it })
+    }
+
+    fun closeCalendarImport() { _calendarUi.value = CalendarImportUi() }
+
+    fun saveCalendar() = io {
+        val ui = _calendarUi.value
+        val table = ui.table ?: return@io
+        com.classvibe.app.data.CalendarStore.save(context, table, ui.audience, ui.days)
+        val summary = applyCalendar(ui.days, table)
+        _savedCalendar.value = ui.days
+        _calendarUi.value = CalendarImportUi()
+        toast("📅 Semester calendar saved – $summary")
+    }
+
+    fun removeCalendar() = io {
+        val db = com.classvibe.app.data.AppDatabase.get(context)
+        db.holidayDao().getAll().filter { it.label.startsWith(CAL_TAG) }.forEach { db.holidayDao().delete(it) }
+        db.examDao().getAll().filter { it.notes.startsWith(CAL_EXAM_NOTE) }.forEach { db.examDao().delete(it) }
+        AppSettings.update(context) {
+            it.remove(AppSettings.Keys.DAY_SWAPS); it.remove(AppSettings.Keys.NO_CLASS_WINDOWS); it[AppSettings.Keys.CAL_SUMMARY] = ""
+        }
+        com.classvibe.app.data.CalendarStore.clear(context)
+        _savedCalendar.value = emptyList()
+        resync()
+        toast("Semester calendar removed")
+    }
+
+    /** Turns the reviewed days into holidays, exam periods, semester dates, swaps and no-class windows. */
+    private suspend fun applyCalendar(days: List<com.classvibe.app.data.CalDay>, table: com.classvibe.app.data.CalTable): String {
+        val db = com.classvibe.app.data.AppDatabase.get(context)
+        val classWeekdays = db.scheduleDao().getAll().map { it.dayOfWeek }.toSet().ifEmpty { setOf(1, 2, 3, 4, 5) }
+        val plan = com.classvibe.app.data.CalendarPlan.build(days, classWeekdays)
+
+        // Replace what an earlier import added – never touch the student's own holidays/exams.
+        db.holidayDao().getAll().filter { it.label.startsWith(CAL_TAG) }.forEach { db.holidayDao().delete(it) }
+        db.holidayDao().insertAll(plan.holidays.map { h ->
+            Holiday(startEpochDay = h.from.toEpochDay(), endEpochDay = h.to.toEpochDay(), label = CAL_TAG + h.label)
+        })
+        db.examDao().getAll().filter { it.notes.startsWith(CAL_EXAM_NOTE) }.forEach { db.examDao().delete(it) }
+        val today = LocalDate.now()
+        val ownExams = db.examDao().getAll()
+        plan.exams.filter { it.kind != com.classvibe.app.data.CalKind.EXAM_SUPPLY && !it.to.isBefore(today) }.forEach { period ->
+            val type = when (period.kind) {
+                com.classvibe.app.data.CalKind.EXAM_MID -> com.classvibe.app.data.ExamType.MID
+                com.classvibe.app.data.CalKind.EXAM_LAB -> com.classvibe.app.data.ExamType.LAB
+                else -> com.classvibe.app.data.ExamType.SEMESTER
+            }
+            // Skip if the student already added subject-wise exams of this type in that period.
+            val covered = ownExams.any { e -> e.examType == type && !e.date.isBefore(period.from) && !e.date.isAfter(period.to) }
+            if (!covered) db.examDao().insert(
+                Exam(
+                    type = type.name, customType = "", course = period.label,
+                    epochDay = period.from.toEpochDay(), timeMinutes = 9 * 60 + 30, room = "", instructor = "",
+                    notes = CAL_EXAM_NOTE + com.classvibe.app.data.CalendarPlan.rangeText(period.from, period.to) +
+                        ". Add each subject's exact date & time in Exams for subject-wise reminders.",
+                    createdEpochDay = today.toEpochDay()
+                )
+            )
+        }
+        val summary = listOfNotNull(
+            plan.semesterStart?.let { s -> plan.semesterEnd?.let { e -> com.classvibe.app.data.CalendarPlan.rangeText(s, e) } },
+            "${plan.classDays} class days",
+            "${plan.holidays.count { !it.label.contains("exam", true) && !it.label.startsWith("Weekend") }} holidays",
+            if (plan.exams.isNotEmpty()) "${plan.exams.count { it.kind != com.classvibe.app.data.CalKind.EXAM_SUPPLY }} exam periods" else null
+        ).joinToString(" · ")
+        AppSettings.update(context) { p ->
+            plan.semesterStart?.let { p[AppSettings.Keys.SEM_START] = it.toEpochDay() }
+            plan.semesterEnd?.let { p[AppSettings.Keys.SEM_END] = it.toEpochDay() }
+            p[AppSettings.Keys.DAY_SWAPS] = plan.swaps.map { (d, w) -> "$d:$w" }.toSet()
+            p[AppSettings.Keys.NO_CLASS_WINDOWS] = plan.windows.map { (d, ws) -> "$d:" + ws.joinToString(",") { "${it.first}-${it.last + 1}" } }.toSet()
+            p[AppSettings.Keys.CAL_SUMMARY] = summary
+            p[AppSettings.Keys.CAL_ASKED] = true
+        }
+        ReminderScheduler.rescheduleAll(context)
+        return summary
     }
 
     fun dismissTrainingQuestion() = io { AppSettings.update(context) { it[AppSettings.Keys.TRAINING_ASKED] = true } }

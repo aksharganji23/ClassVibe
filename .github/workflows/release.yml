@@ -54,6 +54,8 @@ jobs:
           CLASSVIBE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           CLASSVIBE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           CLASSVIBE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          CLASSVIBE_FEEDBACK_URL: ${{ secrets.FEEDBACK_URL }}
+          CLASSVIBE_FEEDBACK_KEY: ${{ secrets.FEEDBACK_KEY }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           gradle assembleRelease --stacktrace \

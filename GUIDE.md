@@ -23,6 +23,8 @@ Step-by-step guide to getting ClassVibe **v1.1.0 "Launchpad"** onto GitHub, buil
 - [Part L: Feature tour](#part-l--feature-tour-where-is-everything)
 - [Part M: Download website (GitHub Pages)](#part-m--download-website-github-pages)
 - [Part N: Sharing with QR codes](#part-n--sharing-with-qr-codes)
+- [Part O: Semester calendar import](#part-o--semester-calendar-import)
+- [Part P: Feedback → your Google Sheet](#part-p--feedback--your-google-sheet)
 
 ---
 
@@ -329,3 +331,42 @@ After every release, the Release workflow restarts **Deploy website**, which wri
 - multi-part codes: scan the parts in any order.
 
 Scanning uses Google's code scanner, so ClassVibe still needs **no camera permission**.
+
+## Part O: Semester calendar import
+
+**Where:** asked once after the training question, and any time in ⚙️ → **📅 Semester calendar**.
+
+**What it reads:** the college's day-wise calendar as a **PDF** (best), **photo/screenshot**, **Excel .xlsx** or **CSV**. Everything is read on the phone (ML Kit for PDFs/photos).
+
+**How:** it finds the table header (`Date`, `Day`, `Description`, `For UG Students`, …), then reads each date row. Students follow the **Description + "For UG Students"** column by default; the review screen lets you switch to another column (e.g. *UG/PG Final Year*).
+
+| Calendar says | ClassVibe does |
+|---|---|
+| `Holiday: …`, `Holiday declared`, `Dusshera Holidays`, `Vacation` | 🏖️ holiday – no class reminders |
+| `Weekend Break` in your column (even if staff work that day) | 😴 no classes |
+| `Mid-Term Exam`, `End Term Exam`, `Practical/ Lab Exam` | 📝 exam days – no class reminders; one exam entry per exam period with countdowns |
+| `First Teaching Day` / `Last Working Day` | 📚 semester start / end (attendance + weeks use these) |
+| `No classes from 11 AM to 5 PM` (club activities, make-up tests) | ⏸️ only the classes in that slot are skipped |
+| `in lieu of 23/11/2026` on a Saturday, or `follow Monday timetable` | 🔄 that day runs the matching weekday's timetable |
+| Library Day, hackathons, fee deadlines… | 📅 shown as notes, and on the Today screen |
+
+You see every day colour-coded (🟢 sure, 🟡 check, 🔴 unknown) and can tap any day to fix it before **Save**. Re-importing replaces only what the previous import added – your own holidays and exams are never touched.
+
+Old `.xls` files can't be read: save as `.xlsx`/CSV or use the PDF.
+
+## Part P: Feedback → your Google Sheet
+
+The app has ⚙️ → **💬 Send feedback** (star rating, feedback, an optional **💡 feature suggestion**, optional name/email). Only that text plus app version and phone model is sent – never timetable or attendance. Offline submissions are sent automatically later.
+
+**One-time setup (5 minutes):**
+1. Create a Google Sheet, e.g. **ClassVibe Feedback**.
+2. **Extensions → Apps Script**, delete the sample, paste [`tools/feedback-apps-script.gs`](tools/feedback-apps-script.gs). Change `SECRET` to a random word. **Save**.
+3. **Deploy → New deployment →** type **Web app**, *Execute as:* **Me**, *Who has access:* **Anyone** → **Deploy** → allow access.
+4. Copy the **Web app URL** (`https://script.google.com/macros/s/…/exec`).
+5. GitHub → repo **Settings → Secrets and variables → Actions → New repository secret**:
+   - `FEEDBACK_URL` = the Web app URL
+   - `FEEDBACK_KEY` = the same word as `SECRET`
+6. Push the next version tag. From that build on, feedback lands as new rows (Time, Rating, Feedback, Feature suggestion, Name/email, App version, Android, Phone).
+
+Until the secrets exist, **Send feedback** opens the share sheet instead (WhatsApp, email…). The key only stops casual spam – anyone who unpacks the APK could find it, so don't put anything private in the sheet. The script also limits bursts (max 30 rows per 10 minutes).
+

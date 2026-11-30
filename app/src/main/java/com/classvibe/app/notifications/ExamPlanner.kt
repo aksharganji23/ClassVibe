@@ -89,7 +89,7 @@ object ExamPlanner {
         when (exam.examType) {
             ExamType.SEMESTER, ExamType.MID -> list += examMorning
             ExamType.LAB, ExamType.OTHER -> { list += eveningBefore; list += examMorning }
-            ExamType.SLIP_TEST -> { daysBefore(1, ExamReminderKind.DAY_BEFORE_MORNING); list += eveningBefore }
+            ExamType.SLIP_TEST -> { daysBefore(1, ExamReminderKind.DAY_BEFORE_MORNING); list += eveningBefore; list += examMorning }
             ExamType.QUIZ, ExamType.VIVA -> { list += eveningBefore; list += examMorning }
             ExamType.ASSIGNMENT -> list += ExamReminder(examAt.minusHours(3), ExamReminderKind.HOURS_BEFORE, 0)
         }
