@@ -8,6 +8,7 @@ import com.classvibe.app.data.AppDatabase
 import com.classvibe.app.data.AppPrefs
 import com.classvibe.app.data.AppSettings
 import com.classvibe.app.data.AttendanceStatus
+import com.classvibe.app.data.isTeacher
 import com.classvibe.app.data.ClassCalendar
 import com.classvibe.app.data.ClassSchedule
 import com.classvibe.app.widget.NowNextWidget
@@ -88,7 +89,14 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
                     applicationContext, NotificationHelper.classId(c.id), NotificationHelper.CH_CLASSES,
                     built.title, built.body, built.bigText,
                     subText = if (minutesLeft > 0) "${c.classType} • ${c.startTimeText} • in ${ReminderContent.leftText(minutesLeft)}" else "${c.classType} • now",
-                    actions = RateActionReceiver.actions(applicationContext, built.messageId),
+                    // Starting now/soon → "✅ I'm here" so it can be marked from the lock screen or a smartwatch.
+                    actions = if (lead <= 5) listOf(
+                        NotificationHelper.Action(
+                            if (prefs.isTeacher) "✅ Taken" else "✅ I'm here",
+                            AttendanceActionReceiver.intent(applicationContext, c.id, c.course, date.toEpochDay(), AttendanceStatus.ATTENDED, NotificationHelper.classId(c.id))
+                        )
+                    ) + RateActionReceiver.actions(applicationContext, built.messageId)
+                    else RateActionReceiver.actions(applicationContext, built.messageId),
                     countdownTo = startAt,
                     timeoutAfter = endAt - nowMs,
                     group = NotificationHelper.GROUP_CLASSES
@@ -112,8 +120,8 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
                     applicationContext, notifId, NotificationHelper.CH_CLASSES, built.title, built.body, built.bigText,
                     subText = c.course,
                     actions = listOf(
-                        NotificationHelper.Action("✅ Attended", AttendanceActionReceiver.intent(applicationContext, c.id, c.course, epochDay, AttendanceStatus.ATTENDED, notifId)),
-                        NotificationHelper.Action("❌ Missed", AttendanceActionReceiver.intent(applicationContext, c.id, c.course, epochDay, AttendanceStatus.MISSED, notifId))
+                        NotificationHelper.Action(if (prefs.isTeacher) "✅ Taken" else "✅ Attended", AttendanceActionReceiver.intent(applicationContext, c.id, c.course, epochDay, AttendanceStatus.ATTENDED, notifId)),
+                        NotificationHelper.Action(if (prefs.isTeacher) "❌ Not taken" else "❌ Missed", AttendanceActionReceiver.intent(applicationContext, c.id, c.course, epochDay, AttendanceStatus.MISSED, notifId))
                     ),
                     group = NotificationHelper.GROUP_CLASSES
                 )

@@ -41,6 +41,9 @@ object TimetableProfiles {
         file(context, name).writeText(o.toString())
     }
 
+    /** Classes of a saved (not active) timetable – for 👯 bunk buddy. */
+    fun classesOf(context: Context, name: String): List<ClassSchedule> = runCatching { load(context, name).first }.getOrDefault(emptyList())
+
     private fun load(context: Context, name: String): Triple<List<ClassSchedule>, Long?, Long?> {
         val f = file(context, name)
         if (!f.exists()) return Triple(emptyList(), null, null)

@@ -2,6 +2,7 @@ package com.classvibe.app.notifications
 
 import android.content.Context
 import com.classvibe.app.data.AppPrefs
+import com.classvibe.app.data.isTeacher
 import com.classvibe.app.data.AttendanceRecord
 import com.classvibe.app.data.AttendanceStats
 import com.classvibe.app.data.ClassCalendar
@@ -106,6 +107,7 @@ object ReminderContent {
         /** Real minutes until the class starts (may differ from [lead] if the reminder ran late). */
         minutesLeft: Int = lead
     ): Built {
+        if (prefs.isTeacher) return teacherReminder(c, minutesLeft.coerceAtLeast(0), todaysActive)
         val vars = classVars(c, minutesLeft.coerceAtLeast(0)).toMutableMap()
         vars["left"] = leftText(minutesLeft.coerceAtLeast(0))
         val type = c.classType.lowercase()
@@ -167,6 +169,13 @@ object ReminderContent {
     // ------------------------------------------------------------ class ending
 
     suspend fun classEnd(context: Context, c: ClassSchedule, next: ClassSchedule?, prefs: AppPrefs): Built {
+        if (prefs.isTeacher) {
+            val section = c.instructor.ifBlank { "the class" }
+            val body = if (next != null) "Next: ${next.course}" + (if (next.instructor.isNotBlank()) " with ${next.instructor}" else "") +
+                " at ${next.startTimeText}" + (if (next.room.isNotBlank()) ", Room ${room(next.room)}" else "") + "."
+            else "That's the last class today – well done 👏"
+            return Built("✅ ${c.course} with $section is ending", body, body + "\n\nMark it as taken for your records 👇", null)
+        }
         val vars = classVars(c, 5).toMutableMap()
         val choices: List<Choice>
         val title: String
@@ -412,5 +421,25 @@ object ReminderContent {
                 (if (c.room.isNotBlank()) "\n📍 Room ${room(c.room)}" else ""),
             null
         )
+    }
+
+    // ------------------------------------------------------------ 👩‍🏫 teacher mode
+
+    private fun teacherReminder(c: ClassSchedule, minutesLeft: Int, todays: List<ClassSchedule>): Built {
+        val section = c.instructor.ifBlank { "your class" }
+        val whenText = if (minutesLeft <= 0) "now" else "in ${leftText(minutesLeft)}"
+        val where = if (c.room.isNotBlank()) " • Room ${room(c.room)}" else ""
+        val idx = todays.indexOfFirst { it.id == c.id }
+        val lines = listOf(
+            "👩‍🏫 ${c.course} with $section $whenText$where.",
+            "📚 Up next: ${c.course} for $section at ${c.startTimeText}$where. Notes ready?",
+            "🔔 $section is waiting for ${c.course} – $whenText$where.",
+            "🧑‍🏫 Time to teach ${c.course} ($section) – ${c.startTimeText}$where."
+        )
+        val body = lines.random()
+        val big = body + "\n\n🕒 ${c.startTimeText} – ${c.endTimeText} • ${c.classType}" +
+            (if (idx >= 0) "\n📋 Class ${idx + 1} of ${todays.size} today" else "") +
+            todays.getOrNull(idx + 1)?.let { n -> "\n⏭️ Then: ${n.course}" + (if (n.instructor.isNotBlank()) " (${n.instructor})" else "") + " at ${n.startTimeText}" }.orEmpty()
+        return Built("👩‍🏫 ${c.course} – $section $whenText", body, big, null)
     }
 }

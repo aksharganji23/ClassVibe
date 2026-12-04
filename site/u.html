@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClassVibe – class update</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .upd { max-width: 520px; margin: 48px auto; padding: 24px; border-radius: 24px; background: rgba(127,127,127,.12); text-align: center; }
+    .upd h1 { font-size: 1.4rem; margin: 8px 0 12px; }
+    .upd p { line-height: 1.5; }
+    .upd .btn { display: inline-block; margin-top: 16px; }
+    .small { opacity: .75; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main class="upd">
+    <img src="icon.png" alt="" width="64" height="64">
+    <h1 id="title">📢 Class update</h1>
+    <p id="text">Loading…</p>
+    <a class="btn primary" id="open" href="#">📲 Open in ClassVibe</a>
+    <p class="small">Don't have ClassVibe? <a href="./">Download it free</a> – the update above still tells you what changed.</p>
+  </main>
+  <script>
+    // Decodes the update locally (nothing is sent anywhere) and hands it to the app.
+    (function () {
+      var code = (location.hash || "").replace(/^#/, "");
+      var title = document.getElementById("title"), text = document.getElementById("text"), open = document.getElementById("open");
+      if (!/^[A-Za-z0-9_-]{8,}$/.test(code)) { text.textContent = "This link looks incomplete."; open.style.display = "none"; return; }
+      try {
+        var b64 = code.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        var raw = decodeURIComponent(escape(atob(b64)));
+        var p = raw.split("|");
+        if (p[0] !== "CVU1") throw 0;
+        var d = new Date(Number(p[2]) * 86400000);
+        var day = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+        var m = Number(p[3]), hh = Math.floor(m / 60), mm = ("0" + (m % 60)).slice(-2);
+        var t = ((hh + 11) % 12 + 1) + ":" + mm + (hh < 12 ? " AM" : " PM");
+        var kinds = { CANCELLED: "🚫 Class cancelled", ROOM: "📍 Room changed", NOTE: "📢 Announcement" };
+        title.textContent = kinds[p[1]] || "📢 Class update";
+        var line = p[4] + " (" + t + ") on " + day;
+        if (p[1] === "CANCELLED") line += " is cancelled.";
+        if (p[1] === "ROOM") line += " is in Room " + p[5] + ".";
+        if (p[1] === "NOTE") line += ": " + p[6];
+        else if (p[6]) line += " " + p[6];
+        if (p[7]) line += " – " + p[7];
+        text.textContent = line;
+      } catch (e) { text.textContent = "Couldn't read this update."; }
+      open.href = "classvibe://update?d=" + code;
+    })();
+  </script>
+</body>
+</html>

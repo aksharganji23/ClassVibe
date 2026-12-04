@@ -264,7 +264,7 @@ fun FloatingDock(
                         if (dockSize != 0) {
                             Spacer(Modifier.height(3.dp))
                             Text(
-                                item.label,
+                                com.classvibe.app.ui.i18n.tr(item.label),
                                 color = tint,
                                 fontSize = labelSize,
                                 lineHeight = labelSize,

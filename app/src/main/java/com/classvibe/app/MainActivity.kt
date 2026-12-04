@@ -122,6 +122,8 @@ class MainActivity : ComponentActivity() {
         intent ?: return
         requestedTab.intValue = intent.getIntExtra(EXTRA_TAB, -1)
         requestedAction.value = intent.getStringExtra(EXTRA_ACTION)
+        // 📢 classvibe://update?d=… (from the website relay page / a class-rep link)
+        intent.data?.takeIf { it.scheme == "classvibe" }?.let { requestedAction.value = "class_update:" + it.toString() }
     }
 
     companion object {
@@ -140,7 +142,7 @@ private enum class AppTab(val title: String, val icon: ImageVector) {
 }
 
 /** Full-screen pages opened on top of the tabs (back arrow / back gesture closes them). */
-private enum class Overlay(val title: String) { SETTINGS("Settings"), IMPORT("Import timetable"), QR("QR sharing"), CALENDAR("Semester calendar"), FEEDBACK("Feedback"), EXAM_TT("Exam timetable") }
+private enum class Overlay(val title: String) { SETTINGS("Settings"), IMPORT("Import timetable"), QR("QR sharing"), CALENDAR("Semester calendar"), FEEDBACK("Feedback"), EXAM_TT("Exam timetable"), BUDDY("Bunk buddy") }
 
 @Composable
 private fun AppRoot(requestedTab: MutableIntState, requestedAction: MutableState<String?>) {
@@ -153,10 +155,15 @@ private fun AppRoot(requestedTab: MutableIntState, requestedAction: MutableState
         return
     }
     ClassVibeTheme(p.themeMode) {
-        if (p.themeMode == ThemeMode.UNSET) {
-            OnboardingScreen(onDone = { vm.setTheme(it) })
-        } else {
-            MainScaffold(vm, p, requestedTab, requestedAction)
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.classvibe.app.ui.i18n.LocalLanguage provides p.language,
+            com.classvibe.app.ui.i18n.LocalTeacher provides (p.role == "TEACHER")
+        ) {
+            if (p.themeMode == ThemeMode.UNSET) {
+                OnboardingScreen(onDone = { vm.setTheme(it) })
+            } else {
+                MainScaffold(vm, p, requestedTab, requestedAction)
+            }
         }
     }
 }
@@ -190,6 +197,7 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
     var overlay by rememberSaveable { mutableStateOf<Overlay?>(null) }
     var showNextClass by remember { mutableStateOf(false) }
     var roomChangeFor by remember { mutableStateOf<com.classvibe.app.data.ClassSchedule?>(null) }
+    var broadcastFor by remember { mutableStateOf<com.classvibe.app.data.ClassSchedule?>(null) }
     var openBunk by remember { mutableStateOf(false) }
     // Floating dock hides while scrolling down and comes back when scrolling up.
     var dockVisible by remember { mutableStateOf(true) }
@@ -234,6 +242,9 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
             AppShortcuts.ACTION_TODAY -> { overlay = null; pagerState.scrollToPage(AppTab.TODAY.ordinal) }
             AppShortcuts.ACTION_ADD_EXAM -> { overlay = null; prefillExamCourse = ""; pagerState.scrollToPage(AppTab.EXAMS.ordinal) }
             AppShortcuts.ACTION_BUNK -> { overlay = null; openBunk = true; pagerState.scrollToPage(AppTab.STATS.ordinal) }
+            else -> requestedAction.value?.takeIf { it.startsWith("class_update:") }?.let {
+                vm.receiveClassUpdate(it.removePrefix("class_update:"))
+            }
         }
         requestedAction.value = null
     }
@@ -343,10 +354,16 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                     cloudBackup = cloudBackup,
                     onOpenQr = { overlay = Overlay.QR },
                     onOpenCalendar = { overlay = Overlay.CALENDAR },
-                    onOpenFeedback = { overlay = Overlay.FEEDBACK }
+                    onOpenFeedback = { overlay = Overlay.FEEDBACK },
+                    onOpenBuddy = { overlay = Overlay.BUDDY }
                 )
                 Overlay.CALENDAR -> com.classvibe.app.ui.screens.CalendarImportScreen(vm, prefs) { overlay = null }
                 Overlay.FEEDBACK -> com.classvibe.app.ui.screens.FeedbackScreen(vm) { overlay = null }
+                Overlay.BUDDY -> {
+                    val names by vm.timetables.collectAsStateWithLifecycle()
+                    LaunchedEffect(Unit) { vm.refreshTimetables() }
+                    com.classvibe.app.ui.screens.BunkBuddyScreen(classes, names, prefs.activeTimetable)
+                }
                 Overlay.EXAM_TT -> com.classvibe.app.ui.screens.ExamTimetableScreen(
                     vm, (classes.map { it.course } + prefs.customSubjects).distinct()
                 ) { overlay = null; goTo(AppTab.EXAMS) }
@@ -388,6 +405,9 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                     when (tabs[page]) {
                         AppTab.TODAY -> HomeScreen(
                             onRoomChange = { roomChangeFor = it },
+                            onBroadcast = { broadcastFor = it },
+                            announcements = prefs.announcements,
+                            onDismissAnnouncement = { vm.dismissAnnouncement(it) },
                             trainingNext = if (prefs.trainingEnabled) com.classvibe.app.data.DefaultTraining.next(training, now) else null,
                             trainingTotal = training.size,
                             onOpenTraining = { goTo(AppTab.TRAINING) },
@@ -485,8 +505,19 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
         }
     }
 
+    // Asked once: student or teacher?
+    if (prefs.role.isBlank() && !showWhatsNew && overlay == null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { },
+            title = { Text("👋 Who's using ClassVibe?") },
+            text = { Text("Students get attendance %, bunk planner and condonation alerts. Teachers get reminders for the classes and sections they teach, plus their teaching load.\n\nYou can change this in ⚙️ Settings.") },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.setRole(false) }) { Text("🎒 I'm a student") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { vm.setRole(true) }) { Text("👩‍🏫 I'm a teacher") } }
+        )
+    }
+
     // Asked once: is this student in placement training?
-    if (!prefs.trainingAsked && !showWhatsNew && overlay == null) {
+    if (prefs.role.isNotBlank() && !prefs.trainingAsked && !showWhatsNew && overlay == null) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { },
             title = { Text("🎯 Placement training?") },
@@ -518,6 +549,39 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                 androidx.compose.material3.TextButton(onClick = { vm.dismissCalendarQuestion(); overlay = Overlay.CALENDAR }) { Text("Yes, upload it") }
             },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { vm.dismissCalendarQuestion() }) { Text("No / later") } }
+        )
+    }
+
+    // 📢 A class update arrived (link / QR)
+    val incoming by vm.incomingUpdate.collectAsStateWithLifecycle()
+    incoming?.let { u ->
+        val match = com.classvibe.app.data.ClassUpdate.match(u, classes, prefs)
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = vm::dismissIncomingUpdate,
+            title = { Text("${u.kind.emoji} ${u.kind.label}") },
+            text = {
+                Text(
+                    u.humanText() + (if (u.from.isNotBlank()) "\n\nFrom: ${u.from}" else "") + "\n\n" +
+                        when {
+                            u.kind == com.classvibe.app.data.ClassUpdate.Kind.NOTE -> "It will show on your Today screen."
+                            match != null -> "Matches your ${match.course} at ${match.startTimeText}."
+                            else -> "⚠️ I couldn't find this class on that day in your timetable."
+                        }
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = match != null || u.kind == com.classvibe.app.data.ClassUpdate.Kind.NOTE,
+                    onClick = vm::applyIncomingUpdate
+                ) { Text("Apply") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = vm::dismissIncomingUpdate) { Text("Ignore") } }
+        )
+    }
+    broadcastFor?.let { c ->
+        com.classvibe.app.ui.screens.ClassUpdateDialog(
+            c = c, today = now.toLocalDate(), siteBase = vm.siteBase,
+            defaultFrom = "", onDismiss = { broadcastFor = null }
         )
     }
 

@@ -2,13 +2,12 @@ package com.classvibe.app.ui
 
 /** Shown once after each update in the "What's new" dialog. Keep in sync with CHANGELOG.md. */
 object ReleaseNotes {
-    const val CURRENT = """🧭 Daily Helper
+    const val CURRENT = """🎓 ClassVibe 2.0
 
-📅 Calendar tab with "View original"
-📝 Upload your exam timetable → subject-wise exam reminders
-🚶 Leave-now reminder • 📳 vibrate during class • 📍 room changed today
-📌 Next class on the lock screen + ⚡ Quick Settings tile
-🗂️ Multiple timetables
-🧭 Dock: pages slide with your finger, vibration exactly on each tab
-📦 Much smaller app"""
+👩‍🏫 Teacher mode – your teaching timetable, "Taken / Not taken"
+🗣️ App in తెలుగు and हिन्दी (⚙️ → I am a…)
+📢 Tell my class – share "cancelled / room changed" as a link or QR
+👯 Bunk buddy – find free time common with a friend
+⌚ Smartwatch buttons: "I'm here" right from your watch
+💬 Feedback now sends every time (with a confirmation)"""
 }

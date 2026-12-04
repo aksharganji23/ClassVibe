@@ -105,6 +105,12 @@ data class AppPrefs(
     // Semester
     val semesterStartEpochDay: Long? = null,
     val semesterEndEpochDay: Long? = null,
+    /** 📢 Class-rep announcements: "epochDay|course|text". */
+    val announcements: List<String> = emptyList(),
+    /** "" = not asked yet, "STUDENT" or "TEACHER" (👩‍🏫 teacher mode). */
+    val role: String = "",
+    /** 🌐 App language: "en", "te" (తెలుగు) or "hi" (हिन्दी). */
+    val language: String = "en",
     /** Name of the timetable in use (🗂️ multiple timetables). */
     val activeTimetable: String = "My timetable",
     // 🧭 Daily helpers
@@ -136,6 +142,9 @@ data class AppPrefs(
     val semesterStart: LocalDate? get() = semesterStartEpochDay?.let { LocalDate.ofEpochDay(it) }
     val semesterEnd: LocalDate? get() = semesterEndEpochDay?.let { LocalDate.ofEpochDay(it) }
 }
+
+/** 👩‍🏫 Teacher mode (the instructor field holds the section/class). */
+val AppPrefs.isTeacher: Boolean get() = role == "TEACHER"
 
 object AppSettings {
 
@@ -181,6 +190,9 @@ object AppSettings {
         val CAL_ASKED = booleanPreferencesKey("calendar_asked")
         val TRAVEL = intPreferencesKey("travel_minutes")
         val ACTIVE_TIMETABLE = stringPreferencesKey("active_timetable")
+        val ROLE = stringPreferencesKey("role")
+        val ANNOUNCEMENTS = stringSetPreferencesKey("announcements")
+        val LANGUAGE = stringPreferencesKey("app_language")
         val VIBRATE_CLASS = booleanPreferencesKey("vibrate_in_class")
         val VIBRATE_BY_APP = booleanPreferencesKey("vibrate_set_by_app")
         val PIN_NEXT = booleanPreferencesKey("pin_next_class")
@@ -250,6 +262,9 @@ object AppSettings {
         calendarAsked = p[Keys.CAL_ASKED] ?: false,
         travelMinutes = (p[Keys.TRAVEL] ?: 0).coerceIn(0, 180),
         activeTimetable = p[Keys.ACTIVE_TIMETABLE]?.ifBlank { null } ?: "My timetable",
+        role = p[Keys.ROLE].orEmpty(),
+        announcements = (p[Keys.ANNOUNCEMENTS] ?: emptySet()).sorted(),
+        language = p[Keys.LANGUAGE]?.takeIf { it in setOf("en", "te", "hi") } ?: "en",
         vibrateInClass = p[Keys.VIBRATE_CLASS] ?: false,
         pinNextClass = p[Keys.PIN_NEXT] ?: false,
         roomOverrides = (p[Keys.ROOM_OVERRIDES] ?: emptySet()).mapNotNull { e ->

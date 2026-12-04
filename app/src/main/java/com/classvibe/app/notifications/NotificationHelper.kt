@@ -103,6 +103,12 @@ object NotificationHelper {
             .setContentIntent(contentIntent)
         subText?.let { builder.setSubText(it) }
         actions.forEach { builder.addAction(0, it.title, it.intent) }
+        // ⌚ Smartwatch (Wear OS / watches mirroring phone notifications): show the buttons as big watch actions.
+        if (actions.isNotEmpty()) {
+            val wear = NotificationCompat.WearableExtender()
+            actions.forEach { a -> wear.addAction(NotificationCompat.Action.Builder(R.drawable.ic_notification, a.title, a.intent).build()) }
+            builder.extend(wear)
+        }
         if (countdownTo != null && countdownTo > System.currentTimeMillis()) {
             builder.setWhen(countdownTo).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
         }

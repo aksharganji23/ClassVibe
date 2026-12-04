@@ -58,6 +58,7 @@ fun StatsScreen(
         EmptyState("📊", "No stats yet", "Import your timetable and mark attendance from the Today screen or from notifications.")
         return
     }
+    val teacher = com.classvibe.app.ui.i18n.LocalTeacher.current
     val baseline = prefs.attendanceBaseline
     val overall = AttendanceStats.overall(attendance, baseline)
     // Every timetable subject gets a card (so you can enter your existing attendance before marking).
@@ -82,7 +83,8 @@ fun StatsScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatTile(
-                    if (overall.total == 0) "—" else "${overall.percent}%", "Overall attendance", Modifier.weight(1f),
+                    if (overall.total == 0) "—" else "${overall.percent}%",
+                    if (teacher) "Classes taken" else "Overall attendance", Modifier.weight(1f),
                     color = if (overall.isLow) Cv.colors.danger else Cv.colors.success
                 )
                 StatTile("🔥 $streak", "Day streak", Modifier.weight(1f), color = Cv.colors.accent)
@@ -96,9 +98,10 @@ fun StatsScreen(
             }
         }
 
-        item { BunkPlannerSection(classes, attendance, holidays, prefs, today, startExpanded = openBunkPlanner) }
+        // Bunk planner & condonation maths are for students.
+        if (!teacher) item { BunkPlannerSection(classes, attendance, holidays, prefs, today, startExpanded = openBunkPlanner) }
 
-        item { Text("Attendance by subject", style = MaterialTheme.typography.titleMedium) }
+        item { Text(com.classvibe.app.ui.i18n.tr(if (teacher) "Classes taken by subject" else "Attendance by subject"), style = MaterialTheme.typography.titleMedium) }
         item {
             Text(
                 "Already had classes before ClassVibe? Tap ✏️ on a subject to enter your current attendance. " +

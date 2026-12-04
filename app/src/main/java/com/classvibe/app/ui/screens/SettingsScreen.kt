@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.classvibe.app.BuildConfig
 import com.classvibe.app.data.AppPrefs
+import com.classvibe.app.data.isTeacher
 import com.classvibe.app.data.AppSettings
 import com.classvibe.app.data.CustomMessage
 import com.classvibe.app.data.ExamType
@@ -108,7 +109,8 @@ fun SettingsScreen(
     cloudBackup: Boolean,
     onOpenQr: () -> Unit,
     onOpenCalendar: () -> Unit = {},
-    onOpenFeedback: () -> Unit = {}
+    onOpenFeedback: () -> Unit = {},
+    onOpenBuddy: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var showCalendar by remember { mutableStateOf(false) }
@@ -313,6 +315,33 @@ fun SettingsScreen(
             }
         }
 
+        // ------------------------------------------------ You & language
+        item {
+            SectionCard("👤 I am a…", (if (prefs.isTeacher) "Teacher" else "Student") + " • " + when (prefs.language) { "te" -> "తెలుగు"; "hi" -> "हिन्दी"; else -> "English" }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.FilterChip(selected = !prefs.isTeacher, onClick = { vm.setRole(false) }, label = { Text("🎒 " + com.classvibe.app.ui.i18n.tr("Student")) })
+                    androidx.compose.material3.FilterChip(selected = prefs.isTeacher, onClick = { vm.setRole(true) }, label = { Text("👩‍🏫 " + com.classvibe.app.ui.i18n.tr("Teacher")) })
+                }
+                Text(
+                    if (prefs.isTeacher) "Teacher mode: the \"Instructor\" field holds the section (e.g. CSE-III B1), reminders say who you're teaching and where, and Stats shows classes taken instead of attendance %."
+                    else "Student mode: attendance %, bunk planner and condonation alerts.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                HorizontalDivider()
+                Text("🌐 " + com.classvibe.app.ui.i18n.tr("Language"), style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("en" to "English", "te" to "తెలుగు", "hi" to "हिन्दी").forEach { (code, name) ->
+                        androidx.compose.material3.FilterChip(selected = prefs.language == code, onClick = { vm.setLanguage(code) }, label = { Text(name) })
+                    }
+                }
+                Text(
+                    "Translates the main screens (tabs, Today, class cards, Settings headings, Stats). Some detailed text stays in English for now. " +
+                        "For reminder messages in Tenglish/Hinglish, pick the style under 💬 Messages.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
         // ------------------------------------------------ Timetables
         item {
             val names by vm.timetables.collectAsState()
@@ -335,7 +364,10 @@ fun SettingsScreen(
                         if (n != prefs.activeTimetable) TextButton(onClick = { vm.deleteTimetable(n) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                     }
                 }
-                OutlinedButton(onClick = { newName = "" }) { Text("＋ New timetable") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { newName = "" }) { Text("＋ New timetable") }
+                    OutlinedButton(onClick = onOpenBuddy) { Text("👯 Bunk buddy") }
+                }
             }
             newName?.let { cur ->
                 var t by remember { mutableStateOf(cur) }

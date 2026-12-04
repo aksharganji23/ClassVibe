@@ -146,6 +146,69 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setDockTransparency(value: Int) = io { AppSettings.setDockTransparency(context, value) }
     fun setDockSize(value: Int) = io { AppSettings.setDockSize(context, value) }
 
+    // ---------------- 📢 class-rep broadcast
+    private val _incomingUpdate = MutableStateFlow<com.classvibe.app.data.ClassUpdate?>(null)
+    /** An update opened from a link/QR, waiting for "Apply". */
+    val incomingUpdate: StateFlow<com.classvibe.app.data.ClassUpdate?> = _incomingUpdate.asStateFlow()
+
+    /** Returns true when [text] was a class update (so other handlers can ignore it). */
+    fun receiveClassUpdate(text: String?): Boolean {
+        val u = text?.let { com.classvibe.app.data.ClassUpdate.parse(it) } ?: return false
+        _incomingUpdate.value = u
+        return true
+    }
+
+    fun dismissIncomingUpdate() { _incomingUpdate.value = null }
+
+    /** Site that relays links to the app, e.g. https://aksharganji23.github.io/ClassVibe */
+    val siteBase: String get() {
+        val (owner, repo) = BuildConfig.GITHUB_REPO.split("/").let { (it.getOrNull(0) ?: "") to (it.getOrNull(1) ?: "ClassVibe") }
+        return "https://${owner.lowercase()}.github.io/$repo"
+    }
+
+    fun applyIncomingUpdate() = io {
+        val u = _incomingUpdate.value ?: return@io
+        _incomingUpdate.value = null
+        val p = AppSettings.get(context)
+        val c = com.classvibe.app.data.ClassUpdate.match(u, classes.value, p)
+        when (u.kind) {
+            com.classvibe.app.data.ClassUpdate.Kind.CANCELLED -> {
+                if (c == null) { toast("Couldn't find ${u.course} on that day in your timetable"); return@io }
+                repo.mark(c, u.date, AttendanceStatus.CANCELLED)
+                toast("🚫 ${c.course} marked cancelled – no reminder for it")
+            }
+            com.classvibe.app.data.ClassUpdate.Kind.ROOM -> {
+                if (c == null) { toast("Couldn't find ${u.course} on that day in your timetable"); return@io }
+                setRoomForDay(c, u.date, u.room)
+            }
+            com.classvibe.app.data.ClassUpdate.Kind.NOTE -> {
+                val keep = LocalDate.now().minusDays(1).toEpochDay()
+                AppSettings.update(context) { prefs ->
+                    val cur = (prefs[AppSettings.Keys.ANNOUNCEMENTS] ?: emptySet())
+                        .filter { (it.substringBefore('|').toLongOrNull() ?: 0) >= keep }.toSet()
+                    prefs[AppSettings.Keys.ANNOUNCEMENTS] = cur + "${u.date.toEpochDay()}|${c?.course ?: u.course}|${u.message.take(200)}"
+                }
+                toast("📢 Added to your Today screen")
+            }
+        }
+        resync()
+    }
+
+    fun dismissAnnouncement(entry: String) = io {
+        AppSettings.update(context) { p -> p[AppSettings.Keys.ANNOUNCEMENTS] = (p[AppSettings.Keys.ANNOUNCEMENTS] ?: emptySet()) - entry }
+    }
+
+    // ---------------- 👩‍🏫 role & 🌐 language
+    fun setRole(teacher: Boolean) = io {
+        AppSettings.update(context) {
+            it[AppSettings.Keys.ROLE] = if (teacher) "TEACHER" else "STUDENT"
+            if (teacher) it[AppSettings.Keys.TRAINING_ASKED] = true // placement training is a student thing
+        }
+        resync()
+    }
+
+    fun setLanguage(code: String) = io { AppSettings.update(context) { it[AppSettings.Keys.LANGUAGE] = code } }
+
     // ---------------- 🧭 daily helpers
     fun setTravelMinutes(min: Int) = io {
         AppSettings.update(context) { it[AppSettings.Keys.TRAVEL] = min.coerceIn(0, 180) }
@@ -253,84 +316,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** The imported calendar (empty when none). */
     val savedCalendar: StateFlow<List<com.classvibe.app.data.CalDay>> = _savedCalendar.asStateFlow()
 
-    private var lastFeedbackAt = 0L
+    /** null = idle, "sending", "sent", "queued" (offline – sends later), "error:<msg>" */
+    private val _feedbackState = MutableStateFlow<String?>(null)
+    val feedbackState: StateFlow<String?> = _feedbackState.asStateFlow()
 
-    /** Queues feedback (sent when online). One per minute to stop accidental double-sends. */
+    fun resetFeedback() { _feedbackState.value = null }
+
+    /** Sends right away and confirms Google saved it; if there's no internet it waits in the background. */
     fun sendFeedback(json: String) {
-        val now = System.currentTimeMillis()
-        if (now - lastFeedbackAt < 60_000) { toast("Feedback already sent – thanks! 🙏"); return }
-        lastFeedbackAt = now
-        com.classvibe.app.feedback.Feedback.enqueue(context, json)
-        toast("💬 Thanks for the feedback!")
-    }
-
-    // =============================================================== 📝 exam timetable (date sheet)
-
-    data class ExamTimetableUi(
-        val busy: Boolean = false,
-        val progress: String? = null,
-        val error: String? = null,
-        val rows: List<com.classvibe.app.data.ExamDraftRow> = emptyList(),
-        val type: com.classvibe.app.data.ExamType = com.classvibe.app.data.ExamType.SEMESTER,
-        val loaded: Boolean = false
-    )
-
-    private val _examTt = MutableStateFlow(ExamTimetableUi())
-    val examTimetable: StateFlow<ExamTimetableUi> = _examTt.asStateFlow()
-
-    /** Opens the exam-timetable screen, pre-set to the exam type of the coming exam period. */
-    fun startExamTimetable(type: com.classvibe.app.data.ExamType) {
-        _examTt.value = ExamTimetableUi(type = type)
-    }
-
-    fun readExamTimetable(uri: android.net.Uri) = io {
-        val type = _examTt.value.type
-        _examTt.value = ExamTimetableUi(busy = true, progress = "Opening the exam timetable…", type = type)
-        try {
-            val table = com.classvibe.app.data.CalendarReader.read(context, uri) { msg -> _examTt.value = _examTt.value.copy(progress = msg) }
-            val mine = (classes.value.map { it.course } + (prefs.value?.customSubjects ?: emptySet())).distinct()
-            val rows = com.classvibe.app.data.ExamTimetable.drafts(table, mine, type.defaultDuration.takeIf { it > 0 } ?: 180)
-            _examTt.value = if (rows.isEmpty()) ExamTimetableUi(error = "Couldn't find dates with subjects in that file. Try the PDF or a clearer photo.", type = type)
-            else ExamTimetableUi(rows = rows, type = type, loaded = true)
-        } catch (e: com.classvibe.app.data.CalendarReader.Unreadable) {
-            _examTt.value = ExamTimetableUi(error = e.message, type = type)
-        } catch (e: Exception) {
-            _examTt.value = ExamTimetableUi(error = "Couldn't read that file (${e.message ?: e.javaClass.simpleName}).", type = type)
+        if (_feedbackState.value == "sending") return
+        _feedbackState.value = "sending"
+        viewModelScope.launch(Dispatchers.IO) {
+            val ok = try { com.classvibe.app.feedback.Feedback.post(json) } catch (e: java.io.IOException) { null } catch (e: Exception) { false }
+            _feedbackState.value = when (ok) {
+                true -> "sent"
+                null -> { com.classvibe.app.feedback.Feedback.enqueue(context, json); "queued" }
+                false -> "error:The feedback sheet didn't accept it. Please try again in a minute."
+            }
         }
-    }
-
-    fun updateExamDraft(index: Int, row: com.classvibe.app.data.ExamDraftRow) {
-        val ui = _examTt.value
-        _examTt.value = ui.copy(rows = ui.rows.mapIndexed { i, r -> if (i == index) row else r })
-    }
-
-    fun setExamTimetableType(type: com.classvibe.app.data.ExamType) { _examTt.value = _examTt.value.copy(type = type) }
-
-    fun closeExamTimetable() { _examTt.value = ExamTimetableUi() }
-
-    fun saveExamTimetable() = io {
-        val ui = _examTt.value
-        val picked = ui.rows.filter { it.selected }
-        if (picked.isEmpty()) { toast("Tick at least one exam"); return@io }
-        val db = com.classvibe.app.data.AppDatabase.get(context)
-        val first = picked.minOf { it.date }; val last = picked.maxOf { it.date }
-        // The general "End-Term Exams" entry from the semester calendar is replaced by the real ones.
-        db.examDao().getAll().filter { e ->
-            e.notes.startsWith(CAL_EXAM_NOTE) && e.examType == ui.type && !e.date.isAfter(last.plusDays(7)) && !e.date.isBefore(first.minusDays(10))
-        }.forEach { repo.deleteExam(it) }
-        val existing = db.examDao().getAll()
-        val today = LocalDate.now()
-        val new = picked.filter { r -> existing.none { it.course.equals(r.course, true) && it.epochDay == r.date.toEpochDay() } }.map { r ->
-            Exam(
-                type = ui.type.name, customType = "", course = r.course, epochDay = r.date.toEpochDay(),
-                timeMinutes = r.timeMinutes, room = "", instructor = "", notes = "📝 From the exam timetable",
-                createdEpochDay = today.toEpochDay(), durationMinutes = r.durationMinutes
-            )
-        }
-        repo.saveExams(new)
-        new.forEach { AppSettings.addCustomSubjectIfNew(context, it.course, classes.value.map { c -> c.course }) }
-        _examTt.value = ExamTimetableUi()
-        toast("📝 ${new.size} exam(s) added – reminders are set" + if (picked.size > new.size) " (${picked.size - new.size} already there)" else "")
     }
 
     fun dismissCalendarQuestion() = io { AppSettings.update(context) { it[AppSettings.Keys.CAL_ASKED] = true } }
@@ -845,7 +848,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _scan.value = _scan.value.copy(busy = true, message = null)
         try {
             val raw = com.classvibe.app.qr.QrScanner.scanWithCamera(activityContext)
-            if (raw != null) onScanned(raw) else _scan.value = _scan.value.copy(busy = false)
+            if (raw != null && receiveClassUpdate(raw)) _scan.value = _scan.value.copy(busy = false)
+            else if (raw != null) onScanned(raw) else _scan.value = _scan.value.copy(busy = false)
         } catch (e: Exception) {
             _scan.value = _scan.value.copy(busy = false, message = "⚠️ Camera scanner unavailable (needs Google Play services). Use \"Scan from image\" instead.")
         }
@@ -856,7 +860,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         try {
             val values = withContext(Dispatchers.IO) { com.classvibe.app.qr.QrScanner.scanImage(context, uri) }
             if (values.isEmpty()) _scan.value = _scan.value.copy(busy = false, message = "⚠️ No QR code found in that image.")
-            values.forEach { onScanned(it) }
+            values.forEach { if (receiveClassUpdate(it)) _scan.value = _scan.value.copy(busy = false) else onScanned(it) }
         } catch (e: Exception) {
             _scan.value = _scan.value.copy(busy = false, message = "⚠️ Couldn't read the image: ${e.message}")
         }

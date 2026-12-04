@@ -48,23 +48,38 @@ object Feedback {
         WorkManager.getInstance(context).enqueue(req)
     }
 
-    /** POSTs the JSON. Apps Script answers with a redirect after saving – that counts as success. */
+    /**
+     * POSTs the JSON and confirms Google really saved it.
+     * Apps Script answers the POST with a redirect; the saved/rejected result is at the redirect target.
+     */
     fun post(json: String): Boolean {
         val conn = (URL(BuildConfig.FEEDBACK_URL).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true
             instanceFollowRedirects = false
             connectTimeout = 15_000
-            readTimeout = 20_000
+            readTimeout = 25_000
             setRequestProperty("Content-Type", "text/plain;charset=utf-8")
         }
-        return try {
+        try {
             conn.outputStream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
-            conn.responseCode in 200..399
+            val code = conn.responseCode
+            val body = when {
+                code in 300..399 -> conn.getHeaderField("Location")?.let { loc ->
+                    val r = (URL(loc).openConnection() as HttpURLConnection).apply { connectTimeout = 15_000; readTimeout = 25_000 }
+                    try { if (r.responseCode in 200..299) r.inputStream.bufferedReader().readText() else "" } finally { r.disconnect() }
+                }.orEmpty()
+                code in 200..299 -> conn.inputStream.bufferedReader().readText()
+                else -> ""
+            }
+            return okIn(body)
         } finally {
             conn.disconnect()
         }
     }
+
+    /** {"ok":true} from the script. */
+    fun okIn(body: String): Boolean = Regex(""""ok"\s*:\s*true""").containsMatchIn(body)
 }
 
 class FeedbackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {

@@ -386,3 +386,16 @@ Until the secrets exist, **Send feedback** opens the share sheet instead (WhatsA
 
 **🗂️ Multiple timetables:** ⚙️ → Timetables → ＋ New timetable (current one is saved), then import. Tap a name to switch.
 
+## Part R: ClassVibe 2.0 – teachers, languages, class updates, bunk buddy
+
+**Teacher mode.** On first open (after updating) ClassVibe asks *Student or Teacher*. Change it any time in ⚙️ → 👤 I am a…. Teachers get "Taken / Not taken" buttons, "Classes taken" stats and a "Section / class" field instead of "Instructor".
+
+**Language.** ⚙️ → 👤 I am a… → English / తెలుగు / हिन्दी. Menus and labels switch immediately.
+
+**Tell my class (class reps & teachers).** Long-press or open the ⋮ menu on a class → 📢 Tell my class → pick *Cancelled / Room changed / Announcement*, today or tomorrow → 📤 Share (WhatsApp etc.) or 🔳 QR. The link opens `https://<you>.github.io/ClassVibe/u.html#…`, which shows the update to anyone and has an **Open in ClassVibe** button. In the app, tap *Apply*: cancelled classes are marked cancelled (no reminders), room changes apply for that day only, announcements show on Today. Nothing goes to any server – the update is inside the link.
+
+**Bunk buddy.** Your friend: ⚙️ → 💾 Backup & sharing → 📤 Share timetable (copy). You: ⚙️ → Timetables → 👯 Bunk buddy → 📋 Paste → Compare. You can also compare with one of your saved timetables.
+
+**Smartwatch.** If your phone notifications reach a Wear OS watch, the ✅ I'm here / Attended / Missed buttons work from the watch.
+
+**Feedback fix.** Each feedback is now confirmed by your Apps Script (`{"ok":true}`). If it says *queued*, the phone was offline or Google was slow – it retries automatically.

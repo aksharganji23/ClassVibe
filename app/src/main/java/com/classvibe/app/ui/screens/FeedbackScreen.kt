@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,7 +42,10 @@ fun FeedbackScreen(vm: AppViewModel, onDone: () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var feature by rememberSaveable { mutableStateOf("") }
     var contact by rememberSaveable { mutableStateOf("") }
-    var sent by remember { mutableStateOf(false) }
+    val state by vm.feedbackState.collectAsState()
+    var shared by remember { mutableStateOf(false) }
+    val sent = shared || state == "sent" || state == "queued"
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { vm.resetFeedback() } }
     val canSend = rating > 0 || text.isNotBlank() || feature.isNotBlank()
 
     LazyColumn(
@@ -54,8 +58,20 @@ fun FeedbackScreen(vm: AppViewModel, onDone: () -> Unit) {
                 Card(shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("🙏 Thank you!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("Your feedback is on its way. If you're offline it'll send by itself once you're back online.")
-                        Button(onClick = onDone) { Text("Done") }
+                        Text(
+                            when (state) {
+                                "sent" -> "✅ Received – it's in the feedback sheet."
+                                "queued" -> "📶 You're offline – it will send by itself when you're back online."
+                                else -> "Shared ✔️"
+                            }
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = onDone) { Text("Done") }
+                            TextButton(onClick = {
+                                vm.resetFeedback(); shared = false
+                                rating = 0; text = ""; feature = ""
+                            }) { Text("Send another") }
+                        }
                     }
                 }
             }
@@ -105,12 +121,11 @@ fun FeedbackScreen(vm: AppViewModel, onDone: () -> Unit) {
         }
         item {
             Button(
-                enabled = canSend,
+                enabled = canSend && state != "sending",
                 onClick = {
                     val json = Feedback.payload(rating, text, feature, contact)
                     if (Feedback.configured) {
                         vm.sendFeedback(json)
-                        sent = true
                     } else {
                         // No sheet configured in this build → share it instead (WhatsApp, email…).
                         val body = buildString {
@@ -123,11 +138,14 @@ fun FeedbackScreen(vm: AppViewModel, onDone: () -> Unit) {
                         context.startActivity(
                             Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body), "Send feedback")
                         )
-                        sent = true
+                        shared = true
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("📨 Send feedback") }
+            ) { Text(if (state == "sending") "⏳ Sending…" else "📨 Send feedback") }
+            state?.takeIf { it.startsWith("error:") }?.let {
+                Text("⚠️ " + it.removePrefix("error:"), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 6.dp))
+            }
             Text(
                 "Sent: your rating, text, app version and phone model. Never your timetable or attendance.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

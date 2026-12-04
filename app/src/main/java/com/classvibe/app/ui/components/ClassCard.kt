@@ -76,7 +76,8 @@ fun ClassCard(
     onMark: ((AttendanceStatus?) -> Unit)? = null,
     onAddExam: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
-    onRoomChange: (() -> Unit)? = null
+    onRoomChange: (() -> Unit)? = null,
+    onBroadcast: (() -> Unit)? = null
 ) {
     val accent = courseColor(schedule.course)
     val cancelled = attendance == AttendanceStatus.CANCELLED || status == ClassStatus.CANCELLED
@@ -102,7 +103,7 @@ fun ClassCard(
                     Text(schedule.timeRangeText, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.weight(1f))
                     if (effectiveStatus != null) StatusBadge(effectiveStatus)
-                    if (onMark != null || onAddExam != null || onRoomChange != null) CardMenu(cancelled, onMark, onAddExam, onRoomChange)
+                    if (onMark != null || onAddExam != null || onRoomChange != null) CardMenu(cancelled, onMark, onAddExam, onRoomChange, onBroadcast)
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -144,12 +145,12 @@ fun ClassCard(
                         FilterChip(
                             selected = attendance == AttendanceStatus.ATTENDED,
                             onClick = { onMark(if (attendance == AttendanceStatus.ATTENDED) null else AttendanceStatus.ATTENDED) },
-                            label = { Text("✅ Attended") }
+                            label = { Text("✅ " + com.classvibe.app.ui.i18n.tr(if (com.classvibe.app.ui.i18n.LocalTeacher.current) "Taken" else "Attended")) }
                         )
                         FilterChip(
                             selected = attendance == AttendanceStatus.MISSED,
                             onClick = { onMark(if (attendance == AttendanceStatus.MISSED) null else AttendanceStatus.MISSED) },
-                            label = { Text("❌ Missed") }
+                            label = { Text("❌ " + com.classvibe.app.ui.i18n.tr(if (com.classvibe.app.ui.i18n.LocalTeacher.current) "Not taken" else "Missed")) }
                         )
                     }
                 }
@@ -165,7 +166,7 @@ fun ClassCard(
 }
 
 @Composable
-private fun CardMenu(cancelled: Boolean, onMark: ((AttendanceStatus?) -> Unit)?, onAddExam: (() -> Unit)?, onRoomChange: (() -> Unit)? = null) {
+private fun CardMenu(cancelled: Boolean, onMark: ((AttendanceStatus?) -> Unit)?, onAddExam: (() -> Unit)?, onRoomChange: (() -> Unit)? = null, onBroadcast: (() -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.size(32.dp)) {
@@ -179,8 +180,11 @@ private fun CardMenu(cancelled: Boolean, onMark: ((AttendanceStatus?) -> Unit)?,
                     DropdownMenuItem(text = { Text("🚫 Class cancelled today") }, onClick = { onMark(AttendanceStatus.CANCELLED); open = false })
                 }
             }
+            if (onBroadcast != null) {
+                DropdownMenuItem(text = { Text("📢 " + com.classvibe.app.ui.i18n.tr("Tell my class")) }, onClick = { onBroadcast(); open = false })
+            }
             if (onRoomChange != null) {
-                DropdownMenuItem(text = { Text("📍 Room changed today") }, onClick = { onRoomChange(); open = false })
+                DropdownMenuItem(text = { Text("📍 " + com.classvibe.app.ui.i18n.tr("Room changed today")) }, onClick = { onRoomChange(); open = false })
             }
             if (onAddExam != null) {
                 DropdownMenuItem(text = { Text("📝 Add exam for this subject") }, onClick = { onAddExam(); open = false })
@@ -218,7 +222,7 @@ fun StatusBadge(status: ClassStatus) {
             Box(Modifier.size(7.dp).alpha(dotAlpha).clip(CircleShape).background(color))
             Spacer(Modifier.width(6.dp))
         }
-        Text(status.label, style = MaterialTheme.typography.labelSmall, color = color, fontWeight = FontWeight.Bold)
+        Text(com.classvibe.app.ui.i18n.tr(status.label), style = MaterialTheme.typography.labelSmall, color = color, fontWeight = FontWeight.Bold)
     }
 }
 

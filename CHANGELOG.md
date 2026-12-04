@@ -3,6 +3,18 @@
 All notable changes to ClassVibe. Versions follow `MAJOR.MINOR.PATCH`.
 The release workflow copies the section for each tag into the GitHub Release notes.
 
+## [2.0.0] – ClassVibe 2.0 🎓
+
+### Added
+- 👩‍🏫 **Teacher mode** – asked once ("Who's using ClassVibe?"), changeable in ⚙️ → I am a…. Labels become "Today's teaching", "Taken / Not taken", "Classes taken"; the bunk planner and placement-training question are hidden.
+- 🗣️ **Telugu and Hindi** app language (dock, Today, statuses, settings, stats). Funny lines keep their Tenglish/Hinglish styles.
+- 📢 **Tell my class** (class card menu): share "class cancelled", "room changed" or an announcement as a WhatsApp-friendly link (`…/u.html#code`) or QR. Classmates tap → ClassVibe opens → Apply. Announcements show on Today.
+- 👯 **Bunk buddy** (⚙️ → Timetables): paste a friend's shared timetable or pick a saved one – see when you're both free, only you, or only them.
+- ⌚ **Smartwatch actions**: reminders now carry "✅ I'm here" (5 min before / at start) and attended/missed buttons that show on Wear OS watches.
+
+### Fixed
+- 💬 Feedback reached the Google Sheet only the first time. Now it is sent immediately, Google's reply is checked, and you see ✅ Sent / 📥 queued / ⚠️ error. Failed sends retry in the background.
+
 ## [1.9.0] – Daily Helper 🧭
 
 ### Added

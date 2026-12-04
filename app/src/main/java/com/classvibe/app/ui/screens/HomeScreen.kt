@@ -80,6 +80,9 @@ fun HomeScreen(
     calendarHeadsUp: String? = null,
     onHeadsUpClick: (() -> Unit)? = null,
     onRoomChange: (ClassSchedule) -> Unit = {},
+    onBroadcast: (ClassSchedule) -> Unit = {},
+    announcements: List<String> = emptyList(),
+    onDismissAnnouncement: (String) -> Unit = {},
     notificationsEnabled: Boolean,
     exactAlarmsAllowed: Boolean,
     onEnableNotifications: () -> Unit,
@@ -123,6 +126,29 @@ fun HomeScreen(
         }
         if (!exactAlarmsAllowed) item {
             WarningBanner("Allow \"Alarms & reminders\" so reminders arrive exactly on time.", "Allow", onAllowExactAlarms)
+        }
+        // 📢 Announcements from the class rep (today and tomorrow)
+        announcements.filter { a ->
+            val d = a.substringBefore('|').toLongOrNull() ?: 0
+            d in date.toEpochDay()..date.toEpochDay() + 1
+        }.forEach { a ->
+            val parts = a.split('|', limit = 3)
+            item {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    modifier = Modifier.fillMaxWidth().clickable { onDismissAnnouncement(a) }
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(
+                            "📢 " + parts.getOrElse(1) { "" } + if ((parts[0].toLongOrNull() ?: 0) > date.toEpochDay()) " (tomorrow)" else "",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(parts.getOrElse(2) { "" }, style = MaterialTheme.typography.bodyLarge)
+                        Text("Tap to dismiss", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
         }
         // 📅 From the semester calendar: holiday tomorrow, exam week coming, no-class slot today…
         calendarHeadsUp?.let { msg ->
@@ -202,6 +228,7 @@ fun HomeScreen(
                             onMark = { s -> onMark(row.c, s) },
                             onAddExam = { onAddExamFor(row.c) },
                             onRoomChange = { onRoomChange(row.c) },
+                            onBroadcast = { onBroadcast(row.c) },
                             modifier = Modifier.animateItem()
                         )
                     }
@@ -243,7 +270,7 @@ private fun TodayHeader(now: LocalDateTime, todays: List<ClassSchedule>, nowMinu
                 .background(Brush.linearGradient(listOf(brand, Color(0xFF1C77C9), Cv.colors.accent.copy(alpha = 0.55f))))
                 .padding(20.dp)
         ) {
-            Text("TODAY'S CLASSES", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
+            Text(com.classvibe.app.ui.i18n.tr(if (com.classvibe.app.ui.i18n.LocalTeacher.current) "TODAY'S TEACHING" else "TODAY'S CLASSES"), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
             Spacer(Modifier.height(4.dp))
             Text(dayName, style = MaterialTheme.typography.headlineLarge, color = Color.White)
             Text(date, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
@@ -251,8 +278,12 @@ private fun TodayHeader(now: LocalDateTime, todays: List<ClassSchedule>, nowMinu
             Text(subtitle, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeaderPill("${todays.size} classes")
-                HeaderPill("$remaining left")
+                HeaderPill("${todays.size} " + com.classvibe.app.ui.i18n.tr("classes"))
+                HeaderPill("$remaining " + com.classvibe.app.ui.i18n.tr("left"))
+                // 👩‍🏫 Teaching load
+                if (com.classvibe.app.ui.i18n.LocalTeacher.current && todays.isNotEmpty()) {
+                    HeaderPill("%.1f h".format(todays.sumOf { it.endMinutes - it.startMinutes } / 60.0))
+                }
             }
         }
     }
@@ -282,7 +313,7 @@ private fun FreePeriod(from: Int, to: Int, nowMinutes: Int, modifier: Modifier =
         Text("☕", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(if (active) "Free period – now!" else "Free period · $label", style = MaterialTheme.typography.titleSmall)
+            Text(if (active) com.classvibe.app.ui.i18n.tr("Free period") + " – now!" else com.classvibe.app.ui.i18n.tr("Free period") + " · $label", style = MaterialTheme.typography.titleSmall)
             Text(
                 "${TimeUtils.format(from)} – ${TimeUtils.format(to)} · library, lunch or a quick revision?",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant

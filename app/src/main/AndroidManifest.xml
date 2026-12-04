@@ -44,6 +44,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 📢 Class updates from a class rep: classvibe://update?d=… (opened by the website relay page) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="classvibe" android:host="update" />
+            </intent-filter>
         </activity>
 
         <!-- All reminder alarms (classes, class end, exams, weekend prep, morning summary) -->

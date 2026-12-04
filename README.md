@@ -20,6 +20,9 @@ An offline Android timetable that reminds you before every class – with jokes.
 - 📝 **Exam planner** with countdown reminders, plus weekend prep.
 - 📊 **Attendance & bunk planner** – know exactly how many classes you can skip and stay above 75%.
 - 🔳 **Share with friends** by QR code, or **export to your calendar**.
+- 👩‍🏫 **Teacher mode** and the app in **English, తెలుగు, हिन्दी**.
+- 📢 **Tell my class** – class reps share "cancelled / room changed" as a link or QR; one tap applies it.
+- 👯 **Bunk buddy** – see when you and a friend are both free. ⌚ Reminder buttons work on smartwatches.
 - 🔒 **Private** – no account, no ads, no trackers. Your data stays on your phone.
 
 ## Download
