@@ -12,6 +12,8 @@ The release workflow copies the section for each tag into the GitHub Release not
 - 👯 **Bunk buddy** (⚙️ → Timetables): paste a friend's shared timetable or pick a saved one – see when you're both free, only you, or only them.
 - ⌚ **Smartwatch actions**: reminders now carry "✅ I'm here" (5 min before / at start) and attended/missed buttons that show on Wear OS watches.
 
+- 🧹 **Auto-clean update files** – after an update installs, its downloaded APK is deleted (app folder and Downloads › ClassVibe), along with older leftover APKs and failed or half-finished downloads. A verified update that's still waiting to be installed is kept.
+
 ### Fixed
 - 💬 Feedback reached the Google Sheet only the first time. Now it is sent immediately, Google's reply is checked, and you see ✅ Sent / 📥 queued / ⚠️ error. Failed sends retry in the background.
 

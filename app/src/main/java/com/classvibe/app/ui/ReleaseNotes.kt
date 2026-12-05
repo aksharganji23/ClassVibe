@@ -9,5 +9,6 @@ object ReleaseNotes {
 📢 Tell my class – share "cancelled / room changed" as a link or QR
 👯 Bunk buddy – find free time common with a friend
 ⌚ Smartwatch buttons: "I'm here" right from your watch
-💬 Feedback now sends every time (with a confirmation)"""
+💬 Feedback now sends every time (with a confirmation)
+🧹 Old update files are deleted automatically"""
 }

@@ -54,6 +54,9 @@ class DownloadCompleteReceiver : BroadcastReceiver() {
                 } else {
                     val dm = context.getSystemService(DownloadManager::class.java)
                     dm.remove(id)
+                    // 🧹 A failed / unsafe download is never kept.
+                    runCatching { UpdateChecker.downloadedFile(context, info).delete() }
+                    AppSettings.update(context) { it.remove(AppSettings.Keys.DOWNLOAD_ID) }
                     NotificationHelper.post(
                         context, NotificationHelper.ID_UPDATE, NotificationHelper.CH_UPDATES,
                         "⚠️ Update blocked for your safety",
