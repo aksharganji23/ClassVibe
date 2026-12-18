@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.classvibe.app.ui.components.snowCap
 import com.classvibe.app.data.AppPrefs
 import com.classvibe.app.data.AttendanceRecord
 import com.classvibe.app.data.AttendanceStatus
@@ -181,7 +182,8 @@ fun HomeScreen(
                         )
                         Text(
                             com.classvibe.app.parser.TimeUtils.formatFriendly(t.startMinutes) + " – " +
-                                com.classvibe.app.parser.TimeUtils.formatFriendly(t.endMinutes) + " • Day ${t.dayNumber} of $trainingTotal" +
+                                com.classvibe.app.parser.TimeUtils.formatFriendly(t.endMinutes) +
+                                (if (t.isFinalExam) " • Final exam 🎯" else " • Day ${t.dayNumber} of $trainingTotal") +
                                 (if (t.venue.isNotBlank()) " • 📍 ${t.venue}" else ""),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -262,7 +264,7 @@ private fun TodayHeader(now: LocalDateTime, todays: List<ClassSchedule>, nowMinu
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = brand),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().snowCap(com.classvibe.app.ui.components.LocalSnow.current, inset = 22.dp)
     ) {
         Column(
             Modifier
@@ -270,7 +272,7 @@ private fun TodayHeader(now: LocalDateTime, todays: List<ClassSchedule>, nowMinu
                 .background(Brush.linearGradient(listOf(brand, Color(0xFF1C77C9), Cv.colors.accent.copy(alpha = 0.55f))))
                 .padding(20.dp)
         ) {
-            Text(com.classvibe.app.ui.i18n.tr(if (com.classvibe.app.ui.i18n.LocalTeacher.current) "TODAY'S TEACHING" else "TODAY'S CLASSES"), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
+            Text(com.classvibe.app.ui.i18n.tr("TODAY'S CLASSES"), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
             Spacer(Modifier.height(4.dp))
             Text(dayName, style = MaterialTheme.typography.headlineLarge, color = Color.White)
             Text(date, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
@@ -280,10 +282,6 @@ private fun TodayHeader(now: LocalDateTime, todays: List<ClassSchedule>, nowMinu
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HeaderPill("${todays.size} " + com.classvibe.app.ui.i18n.tr("classes"))
                 HeaderPill("$remaining " + com.classvibe.app.ui.i18n.tr("left"))
-                // 👩‍🏫 Teaching load
-                if (com.classvibe.app.ui.i18n.LocalTeacher.current && todays.isNotEmpty()) {
-                    HeaderPill("%.1f h".format(todays.sumOf { it.endMinutes - it.startMinutes } / 60.0))
-                }
             }
         }
     }

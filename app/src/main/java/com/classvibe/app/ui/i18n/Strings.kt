@@ -7,8 +7,6 @@ import androidx.compose.runtime.compositionLocalOf
 /** 🌐 "en", "te" (తెలుగు) or "hi" (हिन्दी). */
 val LocalLanguage = compositionLocalOf { "en" }
 
-/** 👩‍🏫 True in teacher mode – labels switch from "Attended" to "Taken" etc. */
-val LocalTeacher = compositionLocalOf { false }
 
 /**
  * Small built-in dictionary: the English text is the key. Anything not listed stays English,

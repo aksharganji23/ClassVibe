@@ -8,7 +8,6 @@ import com.classvibe.app.data.AppDatabase
 import com.classvibe.app.data.AppPrefs
 import com.classvibe.app.data.AppSettings
 import com.classvibe.app.data.AttendanceStatus
-import com.classvibe.app.data.isTeacher
 import com.classvibe.app.data.ClassCalendar
 import com.classvibe.app.data.ClassSchedule
 import com.classvibe.app.widget.NowNextWidget
@@ -44,9 +43,10 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             ReminderScheduler.Kind.LEAVE -> handleLeave(id, lead, prefs, now)
             ReminderScheduler.Kind.VIBRATE_ON -> handleVibrate(id, true, prefs, now)
             ReminderScheduler.Kind.VIBRATE_OFF -> handleVibrate(id, false, prefs, now)
+            ReminderScheduler.Kind.CODING -> handleCoding(prefs, now)
+            ReminderScheduler.Kind.HOME -> handleHome(lead, prefs, now)
         }
         NowNextWidget.requestUpdate(applicationContext)
-        NextClassPin.update(applicationContext)
         return Result.success()
     }
 
@@ -92,7 +92,7 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
                     // Starting now/soon → "✅ I'm here" so it can be marked from the lock screen or a smartwatch.
                     actions = if (lead <= 5) listOf(
                         NotificationHelper.Action(
-                            if (prefs.isTeacher) "✅ Taken" else "✅ I'm here",
+                            "✅ I'm here",
                             AttendanceActionReceiver.intent(applicationContext, c.id, c.course, date.toEpochDay(), AttendanceStatus.ATTENDED, NotificationHelper.classId(c.id))
                         )
                     ) + RateActionReceiver.actions(applicationContext, built.messageId)
@@ -120,8 +120,8 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
                     applicationContext, notifId, NotificationHelper.CH_CLASSES, built.title, built.body, built.bigText,
                     subText = c.course,
                     actions = listOf(
-                        NotificationHelper.Action(if (prefs.isTeacher) "✅ Taken" else "✅ Attended", AttendanceActionReceiver.intent(applicationContext, c.id, c.course, epochDay, AttendanceStatus.ATTENDED, notifId)),
-                        NotificationHelper.Action(if (prefs.isTeacher) "❌ Not taken" else "❌ Missed", AttendanceActionReceiver.intent(applicationContext, c.id, c.course, epochDay, AttendanceStatus.MISSED, notifId))
+                        NotificationHelper.Action("✅ Attended", AttendanceActionReceiver.intent(applicationContext, c.id, c.course, epochDay, AttendanceStatus.ATTENDED, notifId)),
+                        NotificationHelper.Action("❌ Missed", AttendanceActionReceiver.intent(applicationContext, c.id, c.course, epochDay, AttendanceStatus.MISSED, notifId))
                     ),
                     group = NotificationHelper.GROUP_CLASSES
                 )
@@ -169,15 +169,64 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         if (!prefs.trainingEnabled) return
         val day = db.trainingDao().getById(id) ?: return
         val all = db.trainingDao().getAll()
-        val built = ReminderContent.trainingReminder(day, all.size, evening = lead == ReminderScheduler.TRAINING_EVENING, now = now)
+        if (day.status == "ATTENDED") return // already done (e.g. Day 1)
+        val built = ReminderContent.trainingReminder(applicationContext, day, all.count { !it.isFinalExam }.coerceAtLeast(1), evening = lead == ReminderScheduler.TRAINING_EVENING, now = now, prefs = prefs)
         NotificationHelper.post(
             applicationContext, NotificationHelper.trainingId(day.id), NotificationHelper.CH_CLASSES,
             built.title, built.body, built.bigText,
             subText = "Placement training • ${day.label}",
+            actions = RateActionReceiver.actions(applicationContext, built.messageId),
             contentIntent = NotificationHelper.openAppIntent(applicationContext, tab = 4),
             countdownTo = day.startsAt.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
             group = NotificationHelper.GROUP_TRAINING
         )
+    }
+
+    /** 💻 Daily LeetCode nudge while training runs (re-armed for the next day). */
+    private suspend fun handleCoding(prefs: AppPrefs, now: LocalDateTime) {
+        val days = db.trainingDao().getAll()
+        val today = now.toLocalDate()
+        if (prefs.trainingEnabled && com.classvibe.app.data.DefaultTraining.activeOn(days, today)) {
+            val dayNo = days.firstOrNull { it.date == today && !it.isFinalExam }?.dayNumber
+            val final = days.firstOrNull { it.isFinalExam }?.date
+            val daysToFinal = final?.let { java.time.temporal.ChronoUnit.DAYS.between(today, it) }
+            val built = ReminderContent.codingNudge(applicationContext, prefs, dayNo, daysToFinal)
+            val open = android.app.PendingIntent.getActivity(
+                applicationContext, 480_002,
+                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://leetcode.com/problemset/"))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            NotificationHelper.post(
+                applicationContext, 480_001, NotificationHelper.CH_CLASSES,
+                built.title, built.body, built.bigText,
+                subText = "Placement training",
+                actions = RateActionReceiver.actions(applicationContext, built.messageId),
+                contentIntent = open,
+                group = NotificationHelper.GROUP_TRAINING
+            )
+        }
+        ReminderScheduler.scheduleCoding(applicationContext, days, prefs)
+    }
+
+    /** 🚌 Day scholars: leave home – only on days with college classes (or training). */
+    private suspend fun handleHome(lead: Int, prefs: AppPrefs, now: LocalDateTime) {
+        if (prefs.commute == "DAY" && prefs.leaveHomeMinutes >= 0 && lead in ReminderScheduler.HOME_LEADS) {
+            val today = now.toLocalDate()
+            val classes = activeClassesOn(today, prefs).map { ClassCalendar.withRoom(it, today, prefs) }
+            val trainingToday = prefs.trainingEnabled && db.trainingDao().getAll().any { it.date == today }
+            if (classes.isNotEmpty() || trainingToday) {
+                val built = ReminderContent.leaveHome(applicationContext, prefs, lead, classes.firstOrNull(), classes.size)
+                NotificationHelper.post(
+                    applicationContext, 480_010 + lead, NotificationHelper.CH_CLASSES,
+                    built.title, built.body, built.bigText,
+                    actions = RateActionReceiver.actions(applicationContext, built.messageId),
+                    timeoutAfter = 60L * 60_000,
+                    group = NotificationHelper.GROUP_CLASSES
+                )
+            }
+        }
+        ReminderScheduler.scheduleGlobal(applicationContext, prefs)
     }
 
     /** 🚶 Leave now – only before the day's first class. */

@@ -201,7 +201,7 @@ private fun TrainingDayCard(d: TrainingDay, isNext: Boolean, now: LocalDateTime,
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    "${d.dayNumber}", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    if (d.isFinalExam) "🎯" else "${d.dayNumber}", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     color = if (isNext || running) Color.White else MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium
                 )

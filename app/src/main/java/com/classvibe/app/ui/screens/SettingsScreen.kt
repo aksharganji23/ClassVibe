@@ -55,7 +55,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.classvibe.app.BuildConfig
 import com.classvibe.app.data.AppPrefs
-import com.classvibe.app.data.isTeacher
 import com.classvibe.app.data.AppSettings
 import com.classvibe.app.data.CustomMessage
 import com.classvibe.app.data.ExamType
@@ -187,7 +186,35 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 SwitchRow("📳 Vibrate during class", "Phone goes on vibrate when a class starts and back to normal after", prefs.vibrateInClass, vm::setVibrateInClass)
-                SwitchRow("📌 Next class on lock screen", "A quiet pinned notification: now / next class and room", prefs.pinNextClass, vm::setPinNextClass)
+                HorizontalDivider()
+                // 🚌 Getting to college
+                Text("🚌 Getting to college", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.FilterChip(
+                        selected = prefs.commute == "HOSTEL", onClick = { vm.setCommute("HOSTEL") },
+                        label = { Text("🏠 Hosteller") }
+                    )
+                    androidx.compose.material3.FilterChip(
+                        selected = prefs.commute == "DAY",
+                        onClick = { vm.setCommute("DAY", prefs.leaveHomeMinutes.takeIf { it >= 0 } ?: (7 * 60 + 30)) },
+                        label = { Text("🚌 Day scholar") }
+                    )
+                }
+                if (prefs.commute == "DAY") {
+                    val homeOptions = (5 * 60..11 * 60 step 5).toList()
+                    SelectField(
+                        "Time to leave home",
+                        if (prefs.leaveHomeMinutes < 0) "Not set" else TimeUtils.formatFriendly(prefs.leaveHomeMinutes),
+                        homeOptions.map { TimeUtils.formatFriendly(it) },
+                        { picked -> homeOptions.firstOrNull { TimeUtils.formatFriendly(it) == picked }?.let { vm.setCommute("DAY", it) } },
+                        Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "On college days you get \"🎒 leave in 10 min\" and \"🚌 leave now\" – with a roast, obviously.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(onClick = { vm.sendTestNotification(com.classvibe.app.ui.AppViewModel.TestKind.HOME) }) { Text("🔔 Test the leave-home reminder") }
+                }
                 Text(
                     "Tip: add the ⚡ \"Next class\" tile – swipe down twice, tap ✏️ and drag it in.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -317,18 +344,7 @@ fun SettingsScreen(
 
         // ------------------------------------------------ You & language
         item {
-            SectionCard("👤 I am a…", (if (prefs.isTeacher) "Teacher" else "Student") + " • " + when (prefs.language) { "te" -> "తెలుగు"; "hi" -> "हिन्दी"; else -> "English" }) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    androidx.compose.material3.FilterChip(selected = !prefs.isTeacher, onClick = { vm.setRole(false) }, label = { Text("🎒 " + com.classvibe.app.ui.i18n.tr("Student")) })
-                    androidx.compose.material3.FilterChip(selected = prefs.isTeacher, onClick = { vm.setRole(true) }, label = { Text("👩‍🏫 " + com.classvibe.app.ui.i18n.tr("Teacher")) })
-                }
-                Text(
-                    if (prefs.isTeacher) "Teacher mode: the \"Instructor\" field holds the section (e.g. CSE-III B1), reminders say who you're teaching and where, and Stats shows classes taken instead of attendance %."
-                    else "Student mode: attendance %, bunk planner and condonation alerts.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                HorizontalDivider()
-                Text("🌐 " + com.classvibe.app.ui.i18n.tr("Language"), style = MaterialTheme.typography.titleSmall)
+            SectionCard("🌐 " + com.classvibe.app.ui.i18n.tr("Language"), when (prefs.language) { "te" -> "తెలుగు"; "hi" -> "हिन्दी"; else -> "English" }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("en" to "English", "te" to "తెలుగు", "hi" to "हिन्दी").forEach { (code, name) ->
                         androidx.compose.material3.FilterChip(selected = prefs.language == code, onClick = { vm.setLanguage(code) }, label = { Text(name) })
@@ -404,8 +420,13 @@ fun SettingsScreen(
                         "swapped working days and no-class slots are applied to reminders and attendance.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OutlinedButton(onClick = onOpenCalendar) {
-                    Text(if (prefs.calendarSummary.isBlank()) "📄 Add semester calendar" else "📅 View / update calendar")
+                if (prefs.calendarSummary.isBlank()) {
+                    OutlinedButton(onClick = onOpenCalendar) { Text("📄 Add semester calendar") }
+                } else {
+                    Text(
+                        "✅ Added. View, edit or replace it from the 📅 Calendar tab in the dock.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
         }
@@ -429,9 +450,32 @@ fun SettingsScreen(
                 SwitchRow(
                     "I'm in placement training",
                     "Adds the training calendar, a Training tab in the dock and reminders",
-                    prefs.trainingEnabled, vm::setTrainingEnabled
+                    prefs.trainingEnabled, { vm.setTrainingEnabled(it) }
                 )
                 if (prefs.trainingEnabled) {
+                    Text("Training track", style = MaterialTheme.typography.titleSmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.FilterChip(selected = prefs.trainingTrack == "PYTHON", onClick = { vm.setTrainingTrack("PYTHON") }, label = { Text("🐍 Python") })
+                        androidx.compose.material3.FilterChip(selected = prefs.trainingTrack == "JAVA", onClick = { vm.setTrainingTrack("JAVA") }, label = { Text("☕ Java") })
+                    }
+                    var roomText by remember(prefs.trainingRoom) { mutableStateOf(prefs.trainingRoom) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.OutlinedTextField(
+                            roomText, { roomText = it.take(20) }, label = { Text("Training room") },
+                            singleLine = true, modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(enabled = roomText.trim() != prefs.trainingRoom, onClick = { vm.setTrainingRoom(roomText) }) { Text("Save") }
+                    }
+                    val nudgeOptions = listOf(-1) + (17 * 60..23 * 60 step 30).toList()
+                    SelectField(
+                        "💻 Daily LeetCode nudge",
+                        if (prefs.codingNudgeMinutes < 0) "Off" else TimeUtils.formatFriendly(prefs.codingNudgeMinutes),
+                        nudgeOptions.map { if (it < 0) "Off" else TimeUtils.formatFriendly(it) },
+                        { picked -> vm.setCodingNudge(nudgeOptions.firstOrNull { (if (it < 0) "Off" else TimeUtils.formatFriendly(it)) == picked } ?: -1) },
+                        Modifier.fillMaxWidth()
+                    )
+                    OutlinedButton(onClick = { vm.sendTestNotification(com.classvibe.app.ui.AppViewModel.TestKind.CODING) }) { Text("💻 Test the LeetCode nudge") }
+                    HorizontalDivider()
                     val first = trainingDays.firstOrNull()
                     var start by remember(first?.startMinutes) { mutableStateOf<Int?>(first?.startMinutes ?: com.classvibe.app.data.DefaultTraining.DEFAULT_START) }
                     var end by remember(first?.endMinutes) { mutableStateOf<Int?>(first?.endMinutes ?: com.classvibe.app.data.DefaultTraining.DEFAULT_END) }
@@ -516,6 +560,12 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 com.classvibe.app.ui.components.DockPreview(dock.toInt(), prefs.dockSize, if (prefs.trainingEnabled) 5 else 4)
+                HorizontalDivider()
+                SwitchRow(
+                    "❄️ Winter snow",
+                    "1 Dec – 15 Jan: snow falls and piles up on the dock and cards (pauses in battery saver)",
+                    prefs.snowEffect, vm::setSnow
+                )
             }
         }
 

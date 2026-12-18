@@ -36,6 +36,15 @@ object NotificationHelper {
 
     private const val BRAND = 0xFF0055A4.toInt()
 
+    /** v2.1 removed the pinned "next class" notification: clear it, its channel and its setting once. */
+    suspend fun removeLegacyPin(context: Context) {
+        androidx.core.app.NotificationManagerCompat.from(context).cancel(470_001)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.getSystemService(NotificationManager::class.java).deleteNotificationChannel("next_class_pin")
+        }
+        com.classvibe.app.data.AppSettings.update(context) { it.remove(com.classvibe.app.data.AppSettings.Keys.PIN_NEXT) }
+    }
+
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(NotificationManager::class.java)

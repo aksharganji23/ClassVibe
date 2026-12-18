@@ -2,7 +2,6 @@ package com.classvibe.app.notifications
 
 import android.content.Context
 import com.classvibe.app.data.AppPrefs
-import com.classvibe.app.data.isTeacher
 import com.classvibe.app.data.AttendanceRecord
 import com.classvibe.app.data.AttendanceStats
 import com.classvibe.app.data.ClassCalendar
@@ -39,29 +38,92 @@ object ReminderContent {
         "when" to TimeUtils.whenText(lead)
     )
 
-    /** Placement-training reminder (evening before, or shortly before it starts). */
-    fun trainingReminder(day: com.classvibe.app.data.TrainingDay, totalDays: Int, evening: Boolean, now: java.time.LocalDateTime): Built {
+    /** Placement-training reminder (evening before, or shortly before it starts) – roasted by track. */
+    suspend fun trainingReminder(
+        context: Context, day: com.classvibe.app.data.TrainingDay, totalDays: Int, evening: Boolean,
+        now: java.time.LocalDateTime, prefs: AppPrefs
+    ): Built {
         val time = "${TimeUtils.formatFriendly(day.startMinutes)} – ${TimeUtils.formatFriendly(day.endMinutes)}"
         val left = java.time.Duration.between(now, day.startsAt).toMinutes().toInt().coerceAtLeast(0)
-        val title = if (evening) "🎯 Training tomorrow: ${day.label}" else "🎯 ${day.label} starts in ${leftText(left)}"
-        val lines = if (evening) listOf(
-            "Placement training tomorrow – charge the laptop, not just the excuses 🔋",
-            "Day ${day.dayNumber} of $totalDays tomorrow. Future-you's offer letter says thanks 💼",
-            "Set the alarm now. Tomorrow-you will be grateful (and on time) ⏰",
-            "Training tomorrow: notebook, pen, brain. Two out of three is not enough 🧠"
-        ) else listOf(
-            "Placement mode ON 💼 Recruiters don't do 'five more minutes'.",
-            "Day ${day.dayNumber}/$totalDays – one step closer to that offer letter 🚀",
-            "Leave now, thank yourself later. Training waits for no one ⏳",
-            "Aptitude, coding, confidence – pick all three today 💪"
-        )
-        val body = lines.random()
-        val details = buildString {
-            append("📅 ").append(day.date.format(java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM"))).append(" • ").append(time)
-            if (day.venue.isNotBlank()) append("\n📍 ").append(day.venue)
-            append("\n🎯 Day ${day.dayNumber} of $totalDays")
+        val room = day.venue.ifBlank { prefs.trainingRoom }
+        val title = when {
+            day.isFinalExam && evening -> "🎯 Training final exam tomorrow!"
+            day.isFinalExam -> "🎯 Final exam starts in ${leftText(left)}"
+            evening -> "🎯 Training tomorrow: ${day.label}"
+            else -> "🎯 ${day.label} starts in ${leftText(left)}"
         }
-        return Built(title, body, body + "\n\n" + details, null)
+        val track = when (prefs.trainingTrack) { "PYTHON" -> "_PY"; "JAVA" -> "_JAVA"; else -> "" }
+        val base = when {
+            day.isFinalExam -> "TRAINING_FINAL"
+            evening -> "TRAINING_EVE"
+            else -> "TRAINING_SOON"
+        }
+        val choices = buildList {
+            if (track.isNotEmpty()) add(Choice(base + track, 3.0))
+            add(Choice(base, 1.0))
+        }
+        val vars = mapOf(
+            "day" to day.dayNumber.toString(), "total" to totalDays.toString(), "room" to room.ifBlank { "the training hall" },
+            "time" to TimeUtils.formatFriendly(day.startMinutes), "left" to leftText(left),
+            "days_left" to (totalDays - day.dayNumber).coerceAtLeast(0).toString()
+        )
+        val line = MessageBank.pick(context, choices, prefs.messageStyle, "TRAINING")
+        val body = line?.let { MessageBank.render(it.text, vars) } ?: if (evening)
+            "Day ${day.dayNumber} of $totalDays tomorrow. Future-you's offer letter says thanks 💼"
+        else "Placement mode ON 💼 Recruiters don't do 'five more minutes'."
+        line?.let { MessageBank.log(context, it.id, body) }
+        val details = buildString {
+            append("📅 ").append(day.date.format(java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH))).append(" • ").append(time)
+            if (room.isNotBlank()) append("\n📍 Room ").append(room.removePrefix("Room "))
+            append(if (day.isFinalExam) "\n🎯 Final exam – all $totalDays days lead here" else "\n🎯 Day ${day.dayNumber} of $totalDays")
+            when (prefs.trainingTrack) { "PYTHON" -> append("\n🐍 Python track"); "JAVA" -> append("\n☕ Java track") }
+        }
+        return Built(title, body, body + "\n\n" + details, line?.id)
+    }
+
+    /** 💻 Daily "solve one LeetCode problem" nudge during training. */
+    suspend fun codingNudge(context: Context, prefs: AppPrefs, dayOfTraining: Int?, daysToFinal: Long?): Built {
+        val track = when (prefs.trainingTrack) { "PYTHON" -> "CODING_PY"; "JAVA" -> "CODING_JAVA"; else -> "CODING" }
+        val vars = mapOf(
+            "day" to (dayOfTraining?.toString() ?: ""),
+            "days_left" to (daysToFinal?.toString() ?: "")
+        )
+        val line = MessageBank.pick(context, listOf(Choice(track, 3.0), Choice("CODING", 1.0)), prefs.messageStyle, "CODING")
+        val body = line?.let { MessageBank.render(it.text, vars) } ?: "One LeetCode problem today. Just one. Your future interviewer is watching 👀"
+        line?.let { MessageBank.log(context, it.id, body) }
+        val title = when (prefs.trainingTrack) {
+            "PYTHON" -> "🐍 Daily LeetCode – Python edition"
+            "JAVA" -> "☕ Daily LeetCode – Java edition"
+            else -> "💻 Daily LeetCode problem"
+        }
+        val extra = if (daysToFinal != null && daysToFinal >= 0) "\n\n🎯 Training final exam in $daysToFinal day" + (if (daysToFinal == 1L) "" else "s") else ""
+        return Built(title, body, body + "\n\nTap to open LeetCode → solve one problem → come back proud 😎" + extra, line?.id)
+    }
+
+    /** 🚌 Day scholars: time to leave home (and 10 min before). */
+    suspend fun leaveHome(context: Context, prefs: AppPrefs, lead: Int, first: ClassSchedule?, classesToday: Int): Built {
+        val vars = mapOf(
+            "course" to (first?.course ?: "college"),
+            "start_time" to (first?.let { TimeUtils.formatFriendly(it.startMinutes) } ?: ""),
+            "room" to (first?.let { room(it.room) } ?: ""),
+            "count" to classesToday.toString(),
+            "time" to TimeUtils.formatFriendly(prefs.leaveHomeMinutes)
+        )
+        val cat = if (lead > 0) "HOME_SOON" else "HOME_LEAVE"
+        val line = MessageBank.pick(context, listOf(Choice(cat)), prefs.messageStyle, "HOME")
+        val body = line?.let { MessageBank.render(it.text, vars) } ?: if (lead > 0)
+            "Bus in $lead min. Shoes on, bag packed, excuses deleted 🎒" else "🚌 Leave NOW. The bus doesn't wait for your hair to settle."
+        line?.let { MessageBank.log(context, it.id, body) }
+        val title = if (lead > 0) "🎒 Leave home in $lead min" else "🚌 Leave home now!"
+        val big = body + "\n\n" + buildString {
+            append("🕒 Leave-home time: ").append(TimeUtils.formatFriendly(prefs.leaveHomeMinutes))
+            if (first != null) {
+                append("\n📘 First class: ").append(first.course).append(" at ").append(first.startTimeText)
+                if (first.room.isNotBlank()) append(" • Room ").append(room(first.room))
+            }
+            append("\n📚 $classesToday class").append(if (classesToday == 1) "" else "es").append(" today")
+        }
+        return Built(title, body, big, line?.id)
     }
 
     /** "57 min", "1 h 5 min", "2 days" */
@@ -107,7 +169,6 @@ object ReminderContent {
         /** Real minutes until the class starts (may differ from [lead] if the reminder ran late). */
         minutesLeft: Int = lead
     ): Built {
-        if (prefs.isTeacher) return teacherReminder(c, minutesLeft.coerceAtLeast(0), todaysActive)
         val vars = classVars(c, minutesLeft.coerceAtLeast(0)).toMutableMap()
         vars["left"] = leftText(minutesLeft.coerceAtLeast(0))
         val type = c.classType.lowercase()
@@ -169,13 +230,6 @@ object ReminderContent {
     // ------------------------------------------------------------ class ending
 
     suspend fun classEnd(context: Context, c: ClassSchedule, next: ClassSchedule?, prefs: AppPrefs): Built {
-        if (prefs.isTeacher) {
-            val section = c.instructor.ifBlank { "the class" }
-            val body = if (next != null) "Next: ${next.course}" + (if (next.instructor.isNotBlank()) " with ${next.instructor}" else "") +
-                " at ${next.startTimeText}" + (if (next.room.isNotBlank()) ", Room ${room(next.room)}" else "") + "."
-            else "That's the last class today – well done 👏"
-            return Built("✅ ${c.course} with $section is ending", body, body + "\n\nMark it as taken for your records 👇", null)
-        }
         val vars = classVars(c, 5).toMutableMap()
         val choices: List<Choice>
         val title: String
@@ -423,23 +477,4 @@ object ReminderContent {
         )
     }
 
-    // ------------------------------------------------------------ 👩‍🏫 teacher mode
-
-    private fun teacherReminder(c: ClassSchedule, minutesLeft: Int, todays: List<ClassSchedule>): Built {
-        val section = c.instructor.ifBlank { "your class" }
-        val whenText = if (minutesLeft <= 0) "now" else "in ${leftText(minutesLeft)}"
-        val where = if (c.room.isNotBlank()) " • Room ${room(c.room)}" else ""
-        val idx = todays.indexOfFirst { it.id == c.id }
-        val lines = listOf(
-            "👩‍🏫 ${c.course} with $section $whenText$where.",
-            "📚 Up next: ${c.course} for $section at ${c.startTimeText}$where. Notes ready?",
-            "🔔 $section is waiting for ${c.course} – $whenText$where.",
-            "🧑‍🏫 Time to teach ${c.course} ($section) – ${c.startTimeText}$where."
-        )
-        val body = lines.random()
-        val big = body + "\n\n🕒 ${c.startTimeText} – ${c.endTimeText} • ${c.classType}" +
-            (if (idx >= 0) "\n📋 Class ${idx + 1} of ${todays.size} today" else "") +
-            todays.getOrNull(idx + 1)?.let { n -> "\n⏭️ Then: ${n.course}" + (if (n.instructor.isNotBlank()) " (${n.instructor})" else "") + " at ${n.startTimeText}" }.orEmpty()
-        return Built("👩‍🏫 ${c.course} – $section $whenText", body, big, null)
-    }
 }

@@ -1114,3 +1114,262 @@ WEEKEND_ANY|t|🎯 Next week ki chinna plan veyyi, Monday tension undadu 📋
 WEEKEND_ANY|h|📅 Weekend aa gaya – aaram + thoda revision = perfect combo 😎
 WEEKEND_ANY|h|🛌 Saturday ko poori neend, Sunday ko thoda padhai. Deal? 🤝
 WEEKEND_ANY|h|🎯 Agle hafte ka chhota plan bana le, Monday ko tension nahi 📋
+
+# =====================================================================
+# v2.1 ROAST PACK – training (🐍 Python / ☕ Java), daily LeetCode, leave-home,
+# and extra roasts for every class / exam reminder time.
+# Training placeholders: {day} {total} {room} {time} {left} {days_left}
+# Coding placeholders: {day} {days_left}
+# Home placeholders: {course} {start_time} {room} {count} {time}
+# =====================================================================
+
+# ---------------- TRAINING_EVE (evening before, any track) ----------------
+TRAINING_EVE|s|🎯 Day {day} tomorrow at {time}. Your resume says "hard-working". Tomorrow it gets fact-checked 🕵️
+TRAINING_EVE|s|💼 Training tomorrow, Room {room}. Recruiters can smell "I'll start tomorrow" from 3 km away 👃
+TRAINING_EVE|s|⏰ Set the alarm now. "I overslept" is not a skill you can put on LinkedIn 😴
+TRAINING_EVE|s|🔋 Charge the laptop tonight. Last time it died before your excuses did 💀
+TRAINING_EVE|s|🎯 Day {day} of {total} tomorrow. The placement cell is watching. So is your mom 👀
+TRAINING_EVE|f|🌙 Sleep early tonight – Day {day} is at {time} in Room {room}. Future CTO needs rest 😴
+TRAINING_EVE|f|📦 Pack tonight: laptop, charger, notebook, brain. Brain is mandatory this time 🧠
+TRAINING_EVE|m|🚀 Day {day} tomorrow. Only {days_left} more days to the final – every session counts 💪
+TRAINING_EVE|m|🌟 Tomorrow is one more brick in your offer letter. Room {room}, {time}. You've got this 🧱
+TRAINING_EVE|t|😴 Repu training undi ra, {time} ki Room {room}. Ivala raatri reels band cheyyi 📵
+TRAINING_EVE|t|🎯 Day {day} repu! Alarm pettuko, lekapothe recruiter ki "sorry sir nidra" cheppali 😂
+TRAINING_EVE|t|💼 Repu placement training. Laptop charge pettu, nee excuses kaadu 🔋
+TRAINING_EVE|t|🤡 Repu kuda late ga vasthe, offer letter kooda late ga vasthundi ra 📩
+TRAINING_EVE|h|😴 Kal training hai bhai, {time} pe Room {room}. Aaj raat reels band 📵
+TRAINING_EVE|h|🎯 Day {day} kal! Alarm laga, warna recruiter ko bolna padega "sir neend aa gayi thi" 😂
+TRAINING_EVE|h|💼 Kal placement training. Laptop charge kar, bahane nahi 🔋
+TRAINING_EVE|h|🤡 Kal bhi late gaya toh offer letter bhi late aayega bhai 📩
+
+# ---------------- TRAINING_SOON (shortly before, any track) ----------------
+TRAINING_SOON|s|🏃 Day {day} starts in {left}. Recruiters don't do "five more minutes" ⏱️
+TRAINING_SOON|s|💼 {left} to Day {day}, Room {room}. Your package depends on you leaving NOW 💸
+TRAINING_SOON|s|🚨 Training in {left}. If you're still in bed, the only offer you'll get is from your pillow 🛏️
+TRAINING_SOON|s|🎯 Day {day}/{total}. Show up today or explain to HR why your attendance looks like a 404 🧾
+TRAINING_SOON|f|🎒 Training in {left} – Room {room}. Grab chai on the way, not a detour ☕
+TRAINING_SOON|m|🚀 Day {day} in {left}. One more day closer to that offer letter. Go get it 💪
+TRAINING_SOON|t|🏃 {left} lo training ra! Room {room}. Mancham meeda nunchi lechi parigettu 🛏️➡️🏫
+TRAINING_SOON|t|💸 Package kavali ante ippude bayaluderu. Day {day} in {left} 🏃
+TRAINING_SOON|t|🚨 Training {left} lo! Inka nidra pothunnava? Recruiter kuda nidra pothadu nee resume chusi 😴
+TRAINING_SOON|h|🏃 {left} mein training hai! Room {room}. Bistar chhod, bhaag 🛏️➡️🏫
+TRAINING_SOON|h|💸 Package chahiye toh abhi nikal. Day {day} in {left} 🏃
+TRAINING_SOON|h|🚨 Training {left} mein! Abhi bhi so raha hai? Recruiter bhi so jayega tera resume dekh ke 😴
+
+# ---------------- TRAINING_FINAL (final exam) ----------------
+TRAINING_FINAL|s|🎯 Training FINAL exam at {time}, Room {room}. No retakes, no "sir one more chance" 🙅
+TRAINING_FINAL|s|📝 Final exam {left}. All those days you "understood everything"? Prove it 😏
+TRAINING_FINAL|m|🏆 Final exam today, {time}. Every session led here. Breathe, read twice, answer once 🍀
+TRAINING_FINAL|m|🌟 Last step of training! Room {room} at {time}. You've done the work – now collect 💪
+TRAINING_FINAL|f|🎯 Boss level unlocked: training final at {time}. Save your progress, bring a pen ✍️
+TRAINING_FINAL|t|📝 Final exam ra! {time} ki Room {room}. Ivala kuda late aithe, chala kastam 😬
+TRAINING_FINAL|t|🏆 Last day, last exam. Baaga raayi, offer letter waiting 💼
+TRAINING_FINAL|h|📝 Final exam hai bhai! {time} pe Room {room}. Aaj late hua toh game over 😬
+TRAINING_FINAL|h|🏆 Last din, last exam. Achhe se likh, offer letter wait kar raha hai 💼
+
+# ---------------- TRAINING_EVE_PY (🐍 Python roasts) ----------------
+TRAINING_EVE_PY|s|🐍 Python training tomorrow. Indentation matters – unlike your sleep schedule 😴
+TRAINING_EVE_PY|s|🐍 Day {day} tomorrow. Python is slow, but you don't have to be. {time}, Room {room} 🐢
+TRAINING_EVE_PY|s|🐍 Your code runs without semicolons. Your life runs without alarms. Fix one tonight ⏰
+TRAINING_EVE_PY|s|🐍 Tomorrow: Python. Remember, "import antigravity" won't lift you out of bed 🛏️
+TRAINING_EVE_PY|s|🐍 Python devs: "it's readable!" Yes, and so is your attendance sheet. Be there at {time} 📋
+TRAINING_EVE_PY|s|🐍 Day {day}. You chose the language where everything is an object. Don't be the one object that's missing 🫥
+TRAINING_EVE_PY|f|🐍 Tomorrow's agenda: whitespace, list comprehensions and pretending you love both 🤓
+TRAINING_EVE_PY|f|🐍 pip install discipline – required for Day {day} at {time} 📦
+TRAINING_EVE_PY|t|🐍 Repu Python training. Indentation tappithe error, alarm tappithe late – rendu manchidi kaadu 😬
+TRAINING_EVE_PY|t|🐍 Python lo semicolon avasaram ledu, kaani nuvvu {time} ki Room {room} lo undatam avasaram ✅
+TRAINING_EVE_PY|t|🐍 Python antha slow kaadu ra nuvvu repu morning lechinantha 🐢
+TRAINING_EVE_PY|h|🐍 Kal Python training. Indentation galat toh error, alarm galat toh late – dono bekaar 😬
+TRAINING_EVE_PY|h|🐍 Python mein semicolon nahi chahiye, par tu {time} pe Room {room} mein chahiye ✅
+TRAINING_EVE_PY|h|🐍 Python itna slow nahi jitna tu subah uthta hai 🐢
+
+# ---------------- TRAINING_SOON_PY ----------------
+TRAINING_SOON_PY|s|🐍 Python class in {left}. TabError: you are not in Room {room} 🚫
+TRAINING_SOON_PY|s|🐍 {left} left. while not in_class: panic() 😱
+TRAINING_SOON_PY|s|🐍 Day {day} in {left}. Even Python's GIL moves faster than you right now 🐌
+TRAINING_SOON_PY|s|🐍 IndentationError: expected you in Room {room}, found you in bed 🛏️
+TRAINING_SOON_PY|s|🐍 Python is dynamically typed. Your attendance is dynamically disappearing. Go 🏃
+TRAINING_SOON_PY|s|🐍 try: reach_class() except Laziness: get_roasted() – {left} left ⏳
+TRAINING_SOON_PY|f|🐍 {left} to Day {day}. print("I'm on my way") – make it true this time 🏃
+TRAINING_SOON_PY|f|🐍 Python today! Bring your laptop, your charger and your emotional support whitespace 🫶
+TRAINING_SOON_PY|t|🐍 {left} lo Python class! IndentationError: nuvvu Room {room} lo levu 🚫
+TRAINING_SOON_PY|t|🐍 while nidra: late() – break chesi bayaluderu ra 🏃
+TRAINING_SOON_PY|t|🐍 Python GIL kuda neekante fast ga undi ra, parigettu 🐌
+TRAINING_SOON_PY|h|🐍 {left} mein Python class! IndentationError: tu Room {room} mein nahi hai 🚫
+TRAINING_SOON_PY|h|🐍 while neend: late() – break kar aur nikal 🏃
+TRAINING_SOON_PY|h|🐍 Python ka GIL bhi tujhse fast hai bhai, bhaag 🐌
+
+# ---------------- TRAINING_EVE_JAVA (☕ Java roasts) ----------------
+TRAINING_EVE_JAVA|s|☕ Java training tomorrow. public static void wakeUp() – call it at least once this week ⏰
+TRAINING_EVE_JAVA|s|☕ Day {day} tomorrow. Java needs 10 lines to say hello. You need 1 alarm. Set it 📢
+TRAINING_EVE_JAVA|s|☕ Tomorrow: Java. NullPointerException is fine in code, not in attendance 🫥
+TRAINING_EVE_JAVA|s|☕ Java runs on 3 billion devices. Your alarm runs on none. Fix that tonight ⏰
+TRAINING_EVE_JAVA|f|☕ AbstractTomorrowFactoryBean says: Day {day} at {time}, Room {room} 🏭
+TRAINING_EVE_JAVA|f|☕ Pack tonight: laptop, charger, and enough patience for getters and setters 😮‍💨
+TRAINING_EVE_JAVA|t|☕ Repu Java training. Semicolon marchipoyina parledu, class marchipokuu 😬
+TRAINING_EVE_JAVA|t|☕ Java lo 10 lines hello ki, neeku okka alarm chaalu. Pettuko 📢
+TRAINING_EVE_JAVA|h|☕ Kal Java training. Semicolon bhool jaa chalega, class mat bhoolna 😬
+TRAINING_EVE_JAVA|h|☕ Java ko hello bolne mein 10 line lagti hai, tujhe bas ek alarm. Laga de 📢
+
+# ---------------- TRAINING_SOON_JAVA ----------------
+TRAINING_SOON_JAVA|s|☕ {left} to Day {day}. NullPointerException: student not found in Room {room} 🫥
+TRAINING_SOON_JAVA|s|☕ Java class in {left}. Your JVM is still warming up – the class won't wait 🔥
+TRAINING_SOON_JAVA|s|☕ System.out.println("Late again") – don't make it your catchphrase 🏃
+TRAINING_SOON_JAVA|s|☕ {left} left. Even Java's startup time is faster than your getting-ready time 🐌
+TRAINING_SOON_JAVA|f|☕ {left} to go. Compile yourself, run to Room {room} 🏃
+TRAINING_SOON_JAVA|t|☕ {left} lo Java class! NullPointerException: student Room {room} lo levu 🫥
+TRAINING_SOON_JAVA|t|☕ JVM warm-up kante nee warm-up ekkuva time teesukuntundi ra, bayaluderu 🔥
+TRAINING_SOON_JAVA|h|☕ {left} mein Java class! NullPointerException: student Room {room} mein nahi mila 🫥
+TRAINING_SOON_JAVA|h|☕ JVM se zyada time tu ready hone mein lagata hai bhai, nikal 🔥
+
+# ---------------- TRAINING_FINAL_PY / _JAVA ----------------
+TRAINING_FINAL_PY|s|🐍 Final exam at {time}. No Stack Overflow, no ChatGPT, just you and your indentation 😈
+TRAINING_FINAL_PY|t|🐍 Final exam ra! Ee roju Stack Overflow ledu, nee indentation ne nammuko 😈
+TRAINING_FINAL_PY|h|🐍 Final exam bhai! Aaj Stack Overflow nahi, sirf tu aur tera indentation 😈
+TRAINING_FINAL_JAVA|s|☕ Final exam at {time}. Remember: main method first, panic later 😈
+TRAINING_FINAL_JAVA|t|☕ Final exam ra! Main method marchipoku, panic tarvata 😈
+TRAINING_FINAL_JAVA|h|☕ Final exam bhai! Main method yaad rakh, panic baad mein 😈
+
+# ---------------- CODING (daily LeetCode nudge, any track) ----------------
+CODING|s|💻 One LeetCode problem. ONE. You've scrolled 400 reels today, you can solve 1 problem 📵
+CODING|s|💻 Your LeetCode streak is having an existential crisis. Save it 🔥
+CODING|s|💻 Interviewers ask Two Sum. You still open YouTube first. Solve one today 🤡
+CODING|s|💻 "I'll do DSA later" – you, every day since first year. Today is later 📆
+CODING|s|💻 Day {day} of training and 0 problems today? The final is in {days_left} days 😬
+CODING|s|💻 Your GitHub contribution graph looks like a desert. Add one green square 🌵
+CODING|f|💻 Daily quest unlocked: solve 1 LeetCode problem. Reward: +10 confidence, +1 interview story 🎮
+CODING|f|💻 Easy, Medium or Hard – pick one. Even an Easy beats a Netflix episode 🍿
+CODING|m|💻 15 minutes, one problem. Small daily wins become big offer letters 🚀
+CODING|m|💻 Final in {days_left} days. One problem a day keeps the rejection mail away 📩
+CODING|t|💻 Okka LeetCode problem ra. Reels 400 chusav, okka problem cheyaleva? 📵
+CODING|t|💻 "Repu DSA chestha" – first year nunchi idhe dialogue ra. Ivale cheyyi 📆
+CODING|t|💻 Streak potundi ra! Okka Easy aina cheyyi, Netflix tarvata 🔥
+CODING|t|💻 Final ki {days_left} rojulu unnayi. Roju okka problem, offer letter guarantee 😎
+CODING|h|💻 Ek LeetCode problem bhai. 400 reels dekh liye, ek problem nahi hoga? 📵
+CODING|h|💻 "Kal se DSA" – first year se yahi dialogue hai. Aaj kar 📆
+CODING|h|💻 Streak toot rahi hai! Ek Easy hi kar le, Netflix baad mein 🔥
+CODING|h|💻 Final mein {days_left} din bache hain. Roz ek problem, offer letter pakka 😎
+
+# ---------------- CODING_PY ----------------
+CODING_PY|s|🐍 Solve one LeetCode problem in Python. It's 3 lines. You have no excuse. None. Zero 🫵
+CODING_PY|s|🐍 Python makes LeetCode easy and you still skip it? That's a skill issue 💀
+CODING_PY|s|🐍 return solution – not return "maybe tomorrow" 🙄
+CODING_PY|s|🐍 You picked Python so you'd type less. Now type ONE solution today ⌨️
+CODING_PY|f|🐍 Today's challenge: one problem, one list comprehension, zero copy-paste 😇
+CODING_PY|f|🐍 import leetcode; leetcode.solve(one=True) – sadly you have to run this yourself 🏃
+CODING_PY|t|🐍 Python lo 3 lines lo solve aipothundi ra, inka excuse enti? 🫵
+CODING_PY|t|🐍 Type takkuva cheyyadaniki Python teeskunnav, ivala okka solution type cheyyi ⌨️
+CODING_PY|t|🐍 return solution ra, return "repu chestha" kaadu 🙄
+CODING_PY|h|🐍 Python mein 3 line ka solution hai bhai, ab kya bahana? 🫵
+CODING_PY|h|🐍 Kam typing ke liye Python liya tha, aaj ek solution toh type kar ⌨️
+CODING_PY|h|🐍 return solution bhai, return "kal karunga" nahi 🙄
+
+# ---------------- CODING_JAVA ----------------
+CODING_JAVA|s|☕ One LeetCode problem in Java. Yes, the class declaration counts as warm-up 🏋️
+CODING_JAVA|s|☕ HashMap<String, Excuse> is full. Solve one problem today 🗂️
+CODING_JAVA|s|☕ Java devs write 40 lines for Two Sum. You haven't written 1. Start 📝
+CODING_JAVA|f|☕ Today's quest: one problem, zero NullPointerExceptions 🎮
+CODING_JAVA|t|☕ Java lo boilerplate ekkuva, kaani okka problem cheyyadaniki time chaalu ra 📝
+CODING_JAVA|t|☕ HashMap nindaa excuses unnayi, ivala okka solution add cheyyi 🗂️
+CODING_JAVA|h|☕ Java mein boilerplate zyada hai, par ek problem ka time hai bhai 📝
+CODING_JAVA|h|☕ HashMap bahano se bhar gaya, aaj ek solution add kar 🗂️
+
+# ---------------- HOME_SOON (10 min before leaving home) ----------------
+HOME_SOON|s|🎒 10 min to leave. If you're still in the shower, you're already late 🚿
+HOME_SOON|s|🚌 Bus in 10. Your hair will not be ready. Accept it and move 💇
+HOME_SOON|s|⏳ 10 minutes. Breakfast is optional, the bus is not 🍳
+HOME_SOON|f|🎒 10 min warning: shoes, ID card, charger, bag. Brain is bonus 🧠
+HOME_SOON|f|👟 Socks on? Good. Matching? Doesn't matter, bus in 10 🧦
+HOME_SOON|m|🌅 10 minutes to go – {count} class(es) today. Start calm, arrive on time 😌
+HOME_SOON|t|🎒 Inka 10 nimishalu! Snaanam aipoyinda? Lekapothe already late ra 🚿
+HOME_SOON|t|🚌 10 min lo bus. Hair set avvadhu, adjust ayipo 💇
+HOME_SOON|t|🍳 Tiffin optional, bus kaadu ra. 10 min lo bayaluderu 🏃
+HOME_SOON|h|🎒 Bas 10 minute! Naha liya? Nahi toh already late hai bhai 🚿
+HOME_SOON|h|🚌 10 min mein bus. Baal set nahi honge, adjust kar le 💇
+HOME_SOON|h|🍳 Nashta optional hai, bus nahi. 10 min mein nikal 🏃
+
+# ---------------- HOME_LEAVE (time to leave) ----------------
+HOME_LEAVE|s|🚌 LEAVE NOW. The bus driver doesn't know you and doesn't care 🚍
+HOME_LEAVE|s|🏃 It's {time}. Out the door. Your first class {course} starts at {start_time} – no buffering 📶
+HOME_LEAVE|s|🚨 Leave now or explain to {course} why "bus miss ayyindi" is a lifestyle 🧾
+HOME_LEAVE|s|🚍 The bus left on time yesterday too. Be on it today 😤
+HOME_LEAVE|f|🚌 {time} – leave-home o'clock! First up: {course} at {start_time} 🎒
+HOME_LEAVE|f|🚪 Door → shoes → bus → {course}. Speedrun starts now 🏁
+HOME_LEAVE|m|🌟 Time to go! {count} class(es) today, first is {course} at {start_time}. Have a good one ☀️
+HOME_LEAVE|t|🚌 Ippude bayaluderu ra! Bus driver ki nuvvu evaro teliyadu, wait cheyyadu 🚍
+HOME_LEAVE|t|🏃 {time} aindi! {course} {start_time} ki. "Bus miss ayyindi" excuse expire ayyindi 🧾
+HOME_LEAVE|t|🚪 Amma "tinnava" antundi, nuvvu "bus" annu, parigettu 🏃
+HOME_LEAVE|t|🚍 Bus late raadu ra, nuvve late. Ippude velu 😤
+HOME_LEAVE|h|🚌 Abhi nikal bhai! Bus driver tujhe nahi jaanta, ruke ga nahi 🚍
+HOME_LEAVE|h|🏃 {time} ho gaye! {course} {start_time} pe hai. "Bus chhoot gayi" bahana expire ho gaya 🧾
+HOME_LEAVE|h|🚪 Mummy bolegi "kha le", tu bol "bus", aur bhaag 🏃
+HOME_LEAVE|h|🚍 Bus late nahi aati bhai, tu late aata hai. Abhi nikal 😤
+
+# ---------------- extra roasts for every class reminder time ----------------
+CLASS_EARLY|s|🗓️ {course} {when} in Room {room}. Plenty of time… which you'll waste anyway, so start moving 🙃
+CLASS_EARLY|s|⏳ {course} {when}. "I have time" – famous last words of every late student 💀
+CLASS_EARLY|s|🧃 {course} at {start_time}. Early reminder so you can't say "nobody told me" 📢
+CLASS_EARLY|s|🛋️ {course} {when}. Don't get comfortable. Comfortable is how attendance drops 📉
+CLASS_EARLY|t|🗓️ {course} {when} undi ra, Room {room}. Time undi ani relax avvaku, adhe trap 🪤
+CLASS_EARLY|t|⏳ "Time undi le" – prathi late student last dialogue idhe 💀
+CLASS_EARLY|t|☕ {course} {start_time} ki. Chai taagu, kaani reels lo padipoku 📵
+CLASS_EARLY|h|🗓️ {course} {when} hai, Room {room}. Time hai soch ke relax mat kar, yahi trap hai 🪤
+CLASS_EARLY|h|⏳ "Time hai abhi" – har late student ke last words 💀
+CLASS_EARLY|h|☕ {course} {start_time} pe. Chai pi, par reels mein mat kho jaana 📵
+CLASS_MID|s|🚶 {course} {when}. Start walking now or start explaining later 🗣️
+CLASS_MID|s|📱 {course} {when} in Room {room}. Put the phone down. Yes, after this notification 😏
+CLASS_MID|s|🧭 Room {room}, {when}. Google Maps can't fix your time management 🗺️
+CLASS_MID|t|🚶 {course} {when}. Ippude nadavadam start cheyyi, lekapothe excuse cheppadam start cheyyali 🗣️
+CLASS_MID|t|📱 Phone pakkana pettu ra, {course} {when} Room {room} lo 😏
+CLASS_MID|h|🚶 {course} {when}. Abhi chalna shuru kar, warna bahane shuru karne padenge 🗣️
+CLASS_MID|h|📱 Phone side mein rakh bhai, {course} {when} Room {room} mein 😏
+CLASS_SOON|s|🏃 {course} {when}. If you can read this calmly, you're not running fast enough 💨
+CLASS_SOON|s|🚪 {instructor} is about to close the door on {course}. Be on the right side of it 🚪
+CLASS_SOON|s|⏱️ {course} {when}, Room {room}. Your legs have one job today 🦵
+CLASS_SOON|t|🏃 {course} {when}! Ee message prashanthanga chaduvutunnava? Inka fast ga parigettu 💨
+CLASS_SOON|t|🚪 {instructor} door close chestharu ra, {course} ki lopala undu 🚪
+CLASS_SOON|t|🦵 Room {room}, {when}. Nee kaallaki ivala okate pani – parigettadam 🏃
+CLASS_SOON|h|🏃 {course} {when}! Ye message aaram se padh raha hai? Aur tez bhaag 💨
+CLASS_SOON|h|🚪 {instructor} darwaza band karne wale hain, {course} ke andar reh 🚪
+CLASS_SOON|h|🦵 Room {room}, {when}. Aaj tere pairon ka ek hi kaam hai – bhaagna 🏃
+CLASS_NOW|s|🔔 {course} is starting NOW. If you're not there, you're the topic of the class 🗣️
+CLASS_NOW|s|🚨 {course} has begun. Attendance is being taken. Your name is being called. Silence 🤫
+CLASS_NOW|s|🫥 {course} started. Your seat is empty and your excuses are ready. Classic 🎭
+CLASS_NOW|t|🔔 {course} start aipoindi! Attendance lo nee peru piluthunnaru, javabu ledu 🤫
+CLASS_NOW|t|🫥 {course} start ayyindi. Nee seat khaali, nee excuses ready. Classic ra 🎭
+CLASS_NOW|h|🔔 {course} shuru ho gayi! Attendance mein tera naam bula rahe hain, jawab nahi 🤫
+CLASS_NOW|h|🫥 {course} shuru. Seat khaali, bahane ready. Classic bhai 🎭
+CLASS_LECTURE|s|📚 {course} {when}. The lecture is boring, but condonation fees are worse 💸
+CLASS_LECTURE|s|🎓 {course} {when} in Room {room}. Sleep in class if you must, but BE in class 😴
+CLASS_LECTURE|s|🫡 {instructor} prepared slides for {course}. Least you can do is show up {when} 🖥️
+CLASS_LECTURE|t|📚 {course} {when}. Lecture boring ayina, condonation fees inka boring 💸
+CLASS_LECTURE|t|🎓 Class lo nidrapo parledu, kaani class lo undu ra – {course} {when} 😴
+CLASS_LECTURE|h|📚 {course} {when}. Lecture boring hai, par condonation fees aur bhi boring 💸
+CLASS_LECTURE|h|🎓 Class mein so ja chalega, par class mein reh – {course} {when} 😴
+CLASS_LAB|s|🧪 {course} lab {when}. The record won't write itself, and neither will your attendance 📒
+CLASS_LAB|s|💻 Lab {when}, Room {room}. "My code works on my laptop" – bring the laptop then 💁
+CLASS_LAB|t|🧪 {course} lab {when}. Record rayaledu, attendance kuda pothe double dhamaka 📒
+CLASS_LAB|t|💻 Lab {when}, Room {room}. "Naa laptop lo work avthundi" ante laptop teesuku ra 💁
+CLASS_LAB|h|🧪 {course} lab {when}. Record nahi likha, attendance bhi gayi toh double dhamaka 📒
+CLASS_LAB|h|💻 Lab {when}, Room {room}. "Mere laptop pe chalta hai" – toh laptop le ke aa 💁
+CLASS_TUTORIAL|s|✏️ {course} tutorial {when}. The one class where they notice you're missing 👀
+CLASS_TUTORIAL|t|✏️ {course} tutorial {when}. Ikkada nuvvu lekapothe vaallu kachitanga gamanistharu 👀
+CLASS_TUTORIAL|h|✏️ {course} tutorial {when}. Yahan tu nahi hoga toh pakka notice hoga 👀
+CLASS_END|s|🏁 {course} done. Next: {next_course} at {next_time}, Room {next_room}. Don't detour to the canteen 🍟
+CLASS_END|s|⏭️ {next_course} at {next_time}. The canteen is not on the way. It never was 🍔
+CLASS_END|t|🏁 {course} aipoyindi. Next {next_course} {next_time} ki, Room {next_room}. Canteen detour vaddu 🍟
+CLASS_END|h|🏁 {course} khatam. Agla {next_course} {next_time} pe, Room {next_room}. Canteen detour nahi 🍟
+CLASS_END_LAST|s|🎉 {course} is the last one. You survived. Your attendance thanks you (barely) 😮‍💨
+CLASS_END_LAST|t|🎉 {course} last class. Bathikipoyav! Attendance kuda thanks cheptundi (konchem) 😮‍💨
+CLASS_END_LAST|h|🎉 {course} last class. Bach gaya! Attendance bhi thanks bol rahi hai (thoda sa) 😮‍💨
+MORNING_SUMMARY|s|☀️ {count} class(es) today, first {first_course} at {first_time}. Snooze button is not a strategy 😴
+MORNING_SUMMARY|s|🌅 Good morning! {first_course} at {first_time}. Your bed called – it said "let them go" 🛏️
+MORNING_SUMMARY|t|☀️ Good morning ra! Ivala {count} classes, first {first_course} {first_time} ki. Snooze kottaku 😴
+MORNING_SUMMARY|t|🌅 Lechava? {first_course} {first_time} ki undi. Mancham ni vadhili pettu 🛏️
+MORNING_SUMMARY|h|☀️ Good morning bhai! Aaj {count} class, pehli {first_course} {first_time} pe. Snooze mat dabana 😴
+MORNING_SUMMARY|h|🌅 Utha? {first_course} {first_time} pe hai. Bistar ko alvida bol 🛏️
+ATTEND_LOW|t|📉 {course} attendance {pct}%. 75 kante takkuva. Ivala raakapothe condonation confirm 😬
+ATTEND_LOW|h|📉 {course} attendance {pct}%. 75 se kam. Aaj nahi gaya toh condonation pakka 😬
+EXAM_DAY|s|📝 {course} exam today at {time}. Calculator, ID, hall ticket. Forgetting any of them is a whole new exam 😵
+EXAM_DAY|t|📝 Ivala {course} exam {time} ki! Hall ticket, ID, calculator – okkati marchipoyina kotha exam start 😵
+EXAM_DAY|h|📝 Aaj {course} exam {time} pe! Hall ticket, ID, calculator – ek bhi bhoola toh naya exam shuru 😵

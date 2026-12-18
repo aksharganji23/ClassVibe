@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 🛡️ What phone backups may copy (Android 11 and older). Timetable, attendance, settings and the
+     calendar are kept; queued feedback (may hold a name/email), caches and update files are not. -->
+<full-backup-content>
+    <exclude domain="database" path="androidx.work.workdb" />
+    <exclude domain="database" path="androidx.work.workdb-shm" />
+    <exclude domain="database" path="androidx.work.workdb-wal" />
+    <exclude domain="file" path="calendar_cache/" />
+    <exclude domain="file" path="calendar/pending.pdf" />
+    <exclude domain="external" path="." />
+</full-backup-content>

@@ -34,7 +34,10 @@ import java.util.concurrent.TimeUnit
 object ReminderScheduler {
 
     // New kinds go at the END: the ordinal is part of each alarm's request code.
-    enum class Kind { CLASS, CLASS_END, EXAM, WEEKEND, MORNING, TRAINING, LEAVE, VIBRATE_ON, VIBRATE_OFF }
+    enum class Kind { CLASS, CLASS_END, EXAM, WEEKEND, MORNING, TRAINING, LEAVE, VIBRATE_ON, VIBRATE_OFF, CODING, HOME }
+
+    /** 🚌 Leave-home alarm "lead" values: 10 minutes before (get ready) and at the time itself. */
+    val HOME_LEADS = listOf(10, 0)
 
     /** "Leave now" travel-time options (minutes). */
     val TRAVEL_OPTIONS = listOf(10, 15, 20, 25, 30, 40, 45, 60, 75, 90, 120)
@@ -122,8 +125,8 @@ object ReminderScheduler {
                 setAlarm(context, nextOccurrence(c, c.startMinutes, p.travelMinutes, prefs = p), it)
             }
         }
-        // 📳 Vibrate during class – these start/end alarms also keep the 📌 lock-screen pin exact.
-        if (p.vibrateInClass || p.pinNextClass) {
+        // 📳 Vibrate during class.
+        if (p.vibrateInClass) {
             pendingIntent(context, Kind.VIBRATE_ON, c.id, 0, PendingIntent.FLAG_UPDATE_CURRENT)?.let {
                 setAlarm(context, nextOccurrence(c, c.startMinutes, 0, prefs = p), it)
             }
@@ -177,7 +180,22 @@ object ReminderScheduler {
 
     suspend fun rescheduleTraining(context: Context, prefs: AppPrefs? = null) {
         val p = prefs ?: AppSettings.get(context)
-        AppDatabase.get(context).trainingDao().getAll().forEach { scheduleTraining(context, it, p) }
+        val days = AppDatabase.get(context).trainingDao().getAll()
+        days.forEach { scheduleTraining(context, it, p) }
+        scheduleCoding(context, days, p)
+    }
+
+    /** 💻 One "solve a LeetCode problem" nudge a day while training runs. */
+    fun scheduleCoding(context: Context, days: List<TrainingDay>, p: AppPrefs) {
+        cancelAlarm(context, Kind.CODING, 0, 0)
+        if (!p.trainingEnabled || p.codingNudgeMinutes < 0 || days.isEmpty()) return
+        val now = LocalDateTime.now()
+        val time = LocalTime.of(p.codingNudgeMinutes / 60, p.codingNudgeMinutes % 60)
+        val at = (0L..60L).asSequence().map { now.toLocalDate().plusDays(it) }
+            .filter { com.classvibe.app.data.DefaultTraining.activeOn(days, it) }
+            .map { it.atTime(time) }
+            .firstOrNull { it.isAfter(now) } ?: return
+        pendingIntent(context, Kind.CODING, 0, 0, PendingIntent.FLAG_UPDATE_CURRENT)?.let { setAlarm(context, at, it) }
     }
 
     // ---------------- weekend + morning ----------------
@@ -188,6 +206,16 @@ object ReminderScheduler {
         cancelAlarm(context, Kind.MORNING, 0, 0)
         WeekendPlanner.nextSlot(p)?.let { at ->
             pendingIntent(context, Kind.WEEKEND, 0, 0, PendingIntent.FLAG_UPDATE_CURRENT)?.let { setAlarm(context, at, it) }
+        }
+        // 🚌 Day scholars: "leave home now" (and 10 min before), every day – the worker skips days without college.
+        HOME_LEADS.forEach { cancelAlarm(context, Kind.HOME, 0, it) }
+        if (p.commute == "DAY" && p.leaveHomeMinutes >= 0) {
+            val now = LocalDateTime.now()
+            HOME_LEADS.forEach { lead ->
+                val base = now.toLocalDate().atTime(p.leaveHomeMinutes / 60, p.leaveHomeMinutes % 60).minusMinutes(lead.toLong())
+                val at = if (base.isAfter(now)) base else base.plusDays(1)
+                pendingIntent(context, Kind.HOME, 0, lead, PendingIntent.FLAG_UPDATE_CURRENT)?.let { setAlarm(context, at, it) }
+            }
         }
         if (p.morningSummary) {
             val now = LocalDateTime.now()
@@ -204,7 +232,7 @@ object ReminderScheduler {
         val prefs = AppSettings.get(context)
         db.scheduleDao().getAll().forEach { scheduleClass(context, it, prefs) }
         db.examDao().getAll().forEach { scheduleExam(context, it, prefs) }
-        db.trainingDao().getAll().forEach { scheduleTraining(context, it, prefs) }
+        rescheduleTraining(context, prefs)
         scheduleGlobal(context, prefs)
     }
 

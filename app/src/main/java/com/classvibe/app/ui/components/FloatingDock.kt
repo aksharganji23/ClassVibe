@@ -150,6 +150,7 @@ fun FloatingDock(
             Modifier
                 .width(dockW)
                 .height(h)
+                .snowCap(LocalSnow.current, inset = 26.dp) // ❄️ winter only
                 .shadow(16.dp, shape, ambientColor = Color.Black.copy(alpha = 0.30f), spotColor = Color.Black.copy(alpha = 0.40f))
                 .clip(shape)
                 .background(

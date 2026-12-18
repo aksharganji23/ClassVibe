@@ -103,7 +103,10 @@ object MessageBank {
             chosenCategory == null -> emptyList()
             else -> {
                 val inCategory = all.filter { it.category == chosenCategory }
-                allowedStyles(style).asSequence()
+                val savage = inCategory.filter { it.style == 's' }
+                // 🔥 Roast-first: in the mixed style, roasts win 2 out of 3 times when the moment has any.
+                if (style == MessageStyle.MIX && savage.isNotEmpty() && Random.nextDouble() < 0.67) savage
+                else allowedStyles(style).asSequence()
                     .map { styles -> inCategory.filter { it.style in styles } }
                     .firstOrNull { it.isNotEmpty() } ?: inCategory
             }

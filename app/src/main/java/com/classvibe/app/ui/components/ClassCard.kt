@@ -88,7 +88,7 @@ fun ClassCard(
         if (effectiveStatus == ClassStatus.IN_PROGRESS) accent else MaterialTheme.colorScheme.outlineVariant,
         label = "border"
     )
-    val cardModifier = modifier.fillMaxWidth()
+    val cardModifier = modifier.fillMaxWidth().snowCap(LocalSnow.current) // ❄️ winter only
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     val border = BorderStroke(if (effectiveStatus == ClassStatus.IN_PROGRESS) 1.5.dp else 1.dp, borderColor)
     val shape = RoundedCornerShape(20.dp)
@@ -145,12 +145,12 @@ fun ClassCard(
                         FilterChip(
                             selected = attendance == AttendanceStatus.ATTENDED,
                             onClick = { onMark(if (attendance == AttendanceStatus.ATTENDED) null else AttendanceStatus.ATTENDED) },
-                            label = { Text("✅ " + com.classvibe.app.ui.i18n.tr(if (com.classvibe.app.ui.i18n.LocalTeacher.current) "Taken" else "Attended")) }
+                            label = { Text("✅ " + com.classvibe.app.ui.i18n.tr("Attended")) }
                         )
                         FilterChip(
                             selected = attendance == AttendanceStatus.MISSED,
                             onClick = { onMark(if (attendance == AttendanceStatus.MISSED) null else AttendanceStatus.MISSED) },
-                            label = { Text("❌ " + com.classvibe.app.ui.i18n.tr(if (com.classvibe.app.ui.i18n.LocalTeacher.current) "Not taken" else "Missed")) }
+                            label = { Text("❌ " + com.classvibe.app.ui.i18n.tr("Missed")) }
                         )
                     }
                 }

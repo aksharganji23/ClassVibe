@@ -3,6 +3,27 @@
 All notable changes to ClassVibe. Versions follow `MAJOR.MINOR.PATCH`.
 The release workflow copies the section for each tag into the GitHub Release notes.
 
+## [2.1.0] – Roast Season 🔥❄️
+
+### Added
+- 🎯 **New placement training block** 7–23 Dec 2026 (Mon–Sat) + 🎯 final exam on 24 Dec; Day 1 marked done. Existing users are moved over automatically.
+- 🐍/☕ **Training track** – asked once (Python or Java) with your classroom; reminders roast your language.
+- 💻 **Daily LeetCode nudge** during training (tap → opens LeetCode).
+- 🚌 **Hosteller / day scholar** – day scholars get "leave in 10 min" and "leave now" on college days.
+- 🔥 **220+ new roast lines** (Tenglish, Hinglish, savage) for every reminder time; roasts win 2 of 3 picks in *Mix*.
+- ❄️ **Winter snow** – falling snow that piles up on the dock and cards (1 Dec – 15 Jan, switch in Appearance).
+- 📎 **Attach original** calendar file once, without re-importing.
+- 🧪 Test buttons for the LeetCode nudge and leave-home reminder.
+
+### Changed
+- ⚡ Faster and smoother: calendar PDFs are read page by page, big photos are shrunk first, already-read files open instantly, and all background work runs off the main thread.
+- 🛡️ Safer: class-update links are validated and cleaned, imports are size-capped, updates only from GitHub (HTTPS, safe file names), backups skip queued feedback, website CSP, feedback script blocks spreadsheet formulas and per-phone spam.
+
+### Removed
+- 👩‍🏫 Teacher mode (ClassVibe is for students).
+- 📌 The pinned "next class / No more classes" notification.
+- The duplicate "View / update calendar" button in Settings (use the 📅 Calendar tab).
+
 ## [2.0.0] – ClassVibe 2.0 🎓
 
 ### Added

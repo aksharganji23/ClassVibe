@@ -96,7 +96,7 @@ fun ClassEditorFields(
             modifier = Modifier.fillMaxWidth()
         )
         DropdownTextField(
-            label = if (com.classvibe.app.ui.i18n.LocalTeacher.current) "Section / class (e.g. CSE-III B1)" else "Instructor",
+            label = "Instructor",
             value = draft.instructor,
             options = instructorSuggestions,
             onValueChange = { onChange(draft.copy(instructor = it)) },

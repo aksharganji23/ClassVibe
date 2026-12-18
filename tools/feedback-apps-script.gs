@@ -18,10 +18,14 @@ function doPost(e) {
     const data = JSON.parse(e.postData.contents || '{}');
     if (data.key !== SECRET) return out({ ok: false, error: 'bad key' });
 
-    // Simple spam guard: max 30 rows per 10 minutes.
+    // Spam guards: max 5 per phone and 60 in total per 10 minutes.
     const cache = CacheService.getScriptCache();
+    const phone = 'p_' + Utilities.base64Encode(Utilities.computeDigest(
+      Utilities.DigestAlgorithm.SHA_1, String(data.device || '') + '|' + String(data.android || ''))).slice(0, 20);
+    const mine = Number(cache.get(phone) || 0);
     const count = Number(cache.get('n') || 0);
-    if (count > 30) return out({ ok: false, error: 'busy' });
+    if (mine >= 5 || count >= 60) return out({ ok: false, error: 'busy' });
+    cache.put(phone, String(mine + 1), 600);
     cache.put('n', String(count + 1), 600);
 
     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
@@ -30,7 +34,12 @@ function doPost(e) {
       sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
       sheet.setFrozenRows(1);
     }
-    const clip = (s, n) => String(s || '').slice(0, n);
+    // 🛡️ Text starting with = + - @ would run as a spreadsheet formula (e.g. =IMPORTXML(...) could
+    // send other rows to a stranger's website). A leading ' makes Sheets show it as plain text.
+    const clip = (s, n) => {
+      const t = String(s || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0, n);
+      return /^[=+\-@\t\r]/.test(t) ? "'" + t : t;
+    };
     sheet.appendRow([
       new Date(),
       Number(data.rating) || '',

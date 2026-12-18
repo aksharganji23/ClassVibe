@@ -382,15 +382,15 @@ Until the secrets exist, **Send feedback** opens the share sheet instead (WhatsA
 
 **Exam timetable:** Exams tab → **📄 Upload exam timetable** (also offered on Today and by notification 10/5/2 days before an exam week from the semester calendar). Rows need a date; subjects are matched to your timetable (full names, short forms, codes). Unticked rows are other subjects – tick any you also write. Saving replaces the general "End-Term Exams" entry from the calendar.
 
-**Daily helpers** (⚙️ → Reminders): 🚶 leave-now (travel time before the first class), 📳 vibrate during class (needs nothing special; a few phones block it in Do Not Disturb), 📌 next class on the lock screen. **📍 Room changed today** is in each class card's ⋮ menu on Today. **⚡ Quick Settings tile:** pull down the shade → ✏️ edit → drag *Next class* in.
+**Daily helpers** (⚙️ → Reminders): 🚶 leave-now (travel time before the first class), 📳 vibrate during class (needs nothing special; a few phones block it in Do Not Disturb) (the old 📌 pinned "next class" notification was removed in 2.1). **📍 Room changed today** is in each class card's ⋮ menu on Today. **⚡ Quick Settings tile:** pull down the shade → ✏️ edit → drag *Next class* in.
 
 **🗂️ Multiple timetables:** ⚙️ → Timetables → ＋ New timetable (current one is saved), then import. Tap a name to switch.
 
 ## Part R: ClassVibe 2.0 – teachers, languages, class updates, bunk buddy
 
-**Teacher mode.** On first open (after updating) ClassVibe asks *Student or Teacher*. Change it any time in ⚙️ → 👤 I am a…. Teachers get "Taken / Not taken" buttons, "Classes taken" stats and a "Section / class" field instead of "Instructor".
+**Teacher mode** was removed in 2.1 – ClassVibe is for students only.
 
-**Language.** ⚙️ → 👤 I am a… → English / తెలుగు / हिन्दी. Menus and labels switch immediately.
+**Language.** ⚙️ → 🌐 Language → English / తెలుగు / हिन्दी. Menus and labels switch immediately.
 
 **Tell my class (class reps & teachers).** Long-press or open the ⋮ menu on a class → 📢 Tell my class → pick *Cancelled / Room changed / Announcement*, today or tomorrow → 📤 Share (WhatsApp etc.) or 🔳 QR. The link opens `https://<you>.github.io/ClassVibe/u.html#…`, which shows the update to anyone and has an **Open in ClassVibe** button. In the app, tap *Apply*: cancelled classes are marked cancelled (no reminders), room changes apply for that day only, announcements show on Today. Nothing goes to any server – the update is inside the link.
 
@@ -399,3 +399,25 @@ Until the secrets exist, **Send feedback** opens the share sheet instead (WhatsA
 **Smartwatch.** If your phone notifications reach a Wear OS watch, the ✅ I'm here / Attended / Missed buttons work from the watch.
 
 **Feedback fix.** Each feedback is now confirmed by your Apps Script (`{"ok":true}`). If it says *queued*, the phone was offline or Google was slow – it retries automatically.
+
+## Part S: ClassVibe 2.1 – training, roasts, day scholars, snow, faster & safer
+
+**Placement training (7–23 Dec 2026, final exam 24 Dec).** After updating, everyone who was in training gets the new block automatically (Mon–Sat, Day 1 already marked ✅, final exam as the last card). ClassVibe asks once: **🐍 Python or ☕ Java?** and your classroom (e.g. 8004). Change both in ⚙️ → 🎯 Placement training. Python students get Python roasts, Java students get Java roasts.
+To change the built-in dates for a future block, edit `DefaultTraining` in `app/src/main/java/com/classvibe/app/data/Training.kt` and raise `SCHEDULE_VERSION` by 1 – every phone switches once on its next start.
+
+**💻 Daily LeetCode nudge.** While training runs, one reminder a day (default 9 PM, change or turn off in ⚙️ → 🎯 Placement training). Tapping it opens LeetCode.
+
+**🚌 Hosteller or day scholar?** Asked once (after the calendar question). Day scholars set when they leave home; on college days they get "🎒 leave in 10 min" and "🚌 leave now". Change it in ⚙️ → 🔔 Class reminders → Getting to college.
+
+**🔥 Roasts everywhere.** 220+ new lines (Tenglish, Hinglish, savage) for every reminder time, training, LeetCode and leave-home. In the default *Mix* style, roasts are picked 2 out of 3 times. Your own lines still work (💬 Messages).
+
+**❄️ Winter snow.** 1 Dec – 15 Jan: snow falls over the app and piles up on the dock, the Today card and class cards; taps shake some off. Off in battery saver or when phone animations are off. Switch: ⚙️ → 🎨 Appearance → ❄️ Winter snow.
+
+**Removed:** teacher mode, the pinned "No more classes" notification, and the duplicate calendar button in Settings (use the 📅 Calendar tab).
+
+**Calendar fixes.** The original file is kept safely (written to a temp file first, file type detected from its bytes, so Drive/WhatsApp files work). If it's missing, the Calendar tab shows **📎 Attach original** once – no more "re-upload" messages. Calendar reading is faster: PDF pages are read one at a time (much less memory), big photos are shrunk first, and a file you already read opens instantly.
+
+**Security.** Class-update links: only near-future dates, every field cleaned and length-capped, and a "only apply if it came from your class rep" warning. Imports are capped (15 MB files, 40 PDF pages, 200k characters of text). Updates download only from GitHub over HTTPS with a plain file name, then the checksum + signing key are still checked. Phone backups skip queued feedback and caches. The website pages send a strict Content-Security-Policy.
+
+**⚠️ Update your Apps Script (one time).** Copy the new `tools/feedback-apps-script.gs` into your Apps Script project → Deploy → Manage deployments → ✏️ → Version: *New version* → Deploy (the URL stays the same). It stops feedback text starting with `=` from running as a spreadsheet formula and limits spam to 5 per phone per 10 minutes.
+

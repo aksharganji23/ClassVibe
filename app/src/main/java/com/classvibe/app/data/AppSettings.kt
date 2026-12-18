@@ -81,6 +81,14 @@ data class AppPrefs(
     val trainingEveningMinutes: Int = 20 * 60,
     /** Minutes before the training starts, 0 = off. */
     val trainingLeadMinutes: Int = 60,
+    /** 🐍 "PYTHON" / ☕ "JAVA" / "" (not chosen yet) – picks the roast lines. */
+    val trainingTrack: String = "",
+    /** Training classroom, shown in reminders ("8004"). */
+    val trainingRoom: String = "",
+    /** Which built-in training schedule the user has (2 = 7–23 Dec 2026). */
+    val trainingScheduleVersion: Int = 0,
+    /** 💻 Daily "solve one LeetCode problem" nudge during training (minutes of day, -1 = off). */
+    val codingNudgeMinutes: Int = 21 * 60,
     val leadMinutes: Set<Int> = setOf(10),
     val classEndNudge: Boolean = true,
     val morningSummary: Boolean = true,
@@ -107,8 +115,6 @@ data class AppPrefs(
     val semesterEndEpochDay: Long? = null,
     /** 📢 Class-rep announcements: "epochDay|course|text". */
     val announcements: List<String> = emptyList(),
-    /** "" = not asked yet, "STUDENT" or "TEACHER" (👩‍🏫 teacher mode). */
-    val role: String = "",
     /** 🌐 App language: "en", "te" (తెలుగు) or "hi" (हिन्दी). */
     val language: String = "en",
     /** Name of the timetable in use (🗂️ multiple timetables). */
@@ -118,8 +124,12 @@ data class AppPrefs(
     val travelMinutes: Int = 0,
     /** Phone on vibrate during class, back to normal after. */
     val vibrateInClass: Boolean = false,
-    /** Ongoing "Next: Algorithms 11:30 · Room 1205" notification (lock screen). */
-    val pinNextClass: Boolean = false,
+    /** 🚌 "" = not asked, "HOSTEL" or "DAY" (day scholar). */
+    val commute: String = "",
+    /** Day scholars: time to leave home for college (minutes of day, -1 = not set). */
+    val leaveHomeMinutes: Int = -1,
+    /** ❄️ Winter snow effect (1 Dec – 15 Jan). */
+    val snowEffect: Boolean = true,
     /** One-day room changes: "epochDay:classId" → room. */
     val roomOverrides: Map<String, String> = emptyMap(),
     // 📅 Semester calendar
@@ -144,7 +154,6 @@ data class AppPrefs(
 }
 
 /** 👩‍🏫 Teacher mode (the instructor field holds the section/class). */
-val AppPrefs.isTeacher: Boolean get() = role == "TEACHER"
 
 object AppSettings {
 
@@ -195,7 +204,14 @@ object AppSettings {
         val LANGUAGE = stringPreferencesKey("app_language")
         val VIBRATE_CLASS = booleanPreferencesKey("vibrate_in_class")
         val VIBRATE_BY_APP = booleanPreferencesKey("vibrate_set_by_app")
-        val PIN_NEXT = booleanPreferencesKey("pin_next_class")
+        val PIN_NEXT = booleanPreferencesKey("pin_next_class") // v2.1: feature removed, key cleared on start
+        val TRAINING_TRACK = stringPreferencesKey("training_track")
+        val TRAINING_ROOM = stringPreferencesKey("training_room")
+        val TRAINING_SCHEDULE_V = intPreferencesKey("training_schedule_version")
+        val CODING_NUDGE = intPreferencesKey("coding_nudge_minutes")
+        val COMMUTE = stringPreferencesKey("commute")
+        val LEAVE_HOME = intPreferencesKey("leave_home_minutes")
+        val SNOW = booleanPreferencesKey("snow_effect")
         val ROOM_OVERRIDES = stringSetPreferencesKey("room_overrides") // "epochDay:classId=room"
         val CAL_SUMMARY = stringPreferencesKey("calendar_summary")
         val DAY_SWAPS = stringSetPreferencesKey("day_swaps")           // "epochDay:weekday"
@@ -236,6 +252,10 @@ object AppSettings {
         trainingAsked = p[Keys.TRAINING_ASKED] ?: false,
         trainingEveningMinutes = p[Keys.TRAINING_EVENING] ?: (20 * 60),
         trainingLeadMinutes = p[Keys.TRAINING_LEAD] ?: 60,
+        trainingTrack = p[Keys.TRAINING_TRACK]?.takeIf { it == "PYTHON" || it == "JAVA" }.orEmpty(),
+        trainingRoom = p[Keys.TRAINING_ROOM].orEmpty().take(20),
+        trainingScheduleVersion = p[Keys.TRAINING_SCHEDULE_V] ?: 0,
+        codingNudgeMinutes = (p[Keys.CODING_NUDGE] ?: (21 * 60)).coerceIn(-1, 24 * 60 - 1),
         leadMinutes = p[Keys.LEADS]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: setOf(10),
         classEndNudge = p[Keys.CLASS_END] ?: true,
         morningSummary = p[Keys.MORNING] ?: true,
@@ -262,11 +282,12 @@ object AppSettings {
         calendarAsked = p[Keys.CAL_ASKED] ?: false,
         travelMinutes = (p[Keys.TRAVEL] ?: 0).coerceIn(0, 180),
         activeTimetable = p[Keys.ACTIVE_TIMETABLE]?.ifBlank { null } ?: "My timetable",
-        role = p[Keys.ROLE].orEmpty(),
         announcements = (p[Keys.ANNOUNCEMENTS] ?: emptySet()).sorted(),
         language = p[Keys.LANGUAGE]?.takeIf { it in setOf("en", "te", "hi") } ?: "en",
         vibrateInClass = p[Keys.VIBRATE_CLASS] ?: false,
-        pinNextClass = p[Keys.PIN_NEXT] ?: false,
+        commute = p[Keys.COMMUTE]?.takeIf { it == "HOSTEL" || it == "DAY" }.orEmpty(),
+        leaveHomeMinutes = (p[Keys.LEAVE_HOME] ?: -1).coerceIn(-1, 24 * 60 - 1),
+        snowEffect = p[Keys.SNOW] ?: true,
         roomOverrides = (p[Keys.ROOM_OVERRIDES] ?: emptySet()).mapNotNull { e ->
             val k = e.substringBefore('=', ""); val v = e.substringAfter('=', "")
             if (k.isBlank() || v.isBlank()) null else k to v

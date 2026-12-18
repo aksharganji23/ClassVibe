@@ -69,8 +69,12 @@ data class ScanUi(
 /** Shared state + actions for Today, Timetable, Exams, Stats and Settings. */
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Fire-and-forget coroutine that returns Unit (so actions can be passed as function references). */
+    /**
+     * ⚡ All view-model work runs off the main thread (file reading, OCR post-processing, database,
+     * alarm scheduling) so taps and scrolling never wait for it. State flows are thread-safe.
+     */
     private fun io(
-        context: kotlin.coroutines.CoroutineContext = kotlin.coroutines.EmptyCoroutineContext,
+        context: kotlin.coroutines.CoroutineContext = Dispatchers.IO,
         block: suspend kotlinx.coroutines.CoroutineScope.() -> Unit
     ) {
         viewModelScope.launch(context, block = block)
@@ -130,7 +134,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun resync() = io(Dispatchers.IO) {
         ReminderScheduler.rescheduleAll(context)
-        com.classvibe.app.notifications.NextClassPin.update(context)
     }
 
     companion object {
@@ -198,15 +201,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         AppSettings.update(context) { p -> p[AppSettings.Keys.ANNOUNCEMENTS] = (p[AppSettings.Keys.ANNOUNCEMENTS] ?: emptySet()) - entry }
     }
 
-    // ---------------- 👩‍🏫 role & 🌐 language
-    fun setRole(teacher: Boolean) = io {
-        AppSettings.update(context) {
-            it[AppSettings.Keys.ROLE] = if (teacher) "TEACHER" else "STUDENT"
-            if (teacher) it[AppSettings.Keys.TRAINING_ASKED] = true // placement training is a student thing
-        }
-        resync()
-    }
-
+    // ---------------- 🌐 language
     fun setLanguage(code: String) = io { AppSettings.update(context) { it[AppSettings.Keys.LANGUAGE] = code } }
 
     // ---------------- 🧭 daily helpers
@@ -235,7 +230,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun switchTimetable(target: String) = io {
         val active = AppSettings.get(context).activeTimetable
         com.classvibe.app.data.TimetableProfiles.switchTo(context, active, target.trim())
-        com.classvibe.app.notifications.NextClassPin.update(context)
         com.classvibe.app.widget.NowNextWidget.requestUpdate(context)
         refreshTimetables()
         toast("🗂️ Switched to \"${target.trim()}\"" + if (classes.value.isEmpty()) " – import its classes" else "")
@@ -256,14 +250,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         toast("Deleted \"$name\"")
     }
 
-    fun refreshPin() = io { com.classvibe.app.notifications.NextClassPin.update(context) }
-
-    fun setPinNextClass(on: Boolean) = io {
-        AppSettings.update(context) { it[AppSettings.Keys.PIN_NEXT] = on }
-        com.classvibe.app.notifications.NextClassPin.update(context)
-        ReminderScheduler.rescheduleAll(context)
-    }
-
     /** 📍 Room changed for one day only (null/blank = back to the usual room). */
     fun setRoomForDay(c: ClassSchedule, date: LocalDate, room: String?) = io {
         val key = "${date.toEpochDay()}:${c.id}"
@@ -274,7 +260,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 .toSet()
             p[AppSettings.Keys.ROOM_OVERRIDES] = if (room.isNullOrBlank()) cur else cur + "$key=${room.trim()}"
         }
-        com.classvibe.app.notifications.NextClassPin.update(context)
         com.classvibe.app.widget.NowNextWidget.requestUpdate(context)
         toast(if (room.isNullOrBlank()) "Room back to ${c.room.ifBlank { "the usual one" }}" else "📍 ${c.course} is in ${room.trim()} today – reminders updated")
     }
@@ -284,19 +269,57 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val trainingDao get() = com.classvibe.app.data.AppDatabase.get(context).trainingDao()
 
     /** Turn training on/off. First time on: the default training calendar is added. */
-    fun setTrainingEnabled(enabled: Boolean) = io {
+    fun setTrainingEnabled(enabled: Boolean, track: String? = null, room: String? = null) = io {
+        val cleanRoom = room?.let { com.classvibe.app.data.InputGuard.shortText(it, 20) }
         AppSettings.update(context) {
             it[AppSettings.Keys.TRAINING] = enabled
             it[AppSettings.Keys.TRAINING_ASKED] = true
+            if (track == "PYTHON" || track == "JAVA") it[AppSettings.Keys.TRAINING_TRACK] = track
+            if (cleanRoom != null) it[AppSettings.Keys.TRAINING_ROOM] = cleanRoom
         }
-        if (enabled && trainingDao.getAll().isEmpty()) trainingDao.insertAll(com.classvibe.app.data.DefaultTraining.days())
-        val p = AppSettings.get(context)
-        trainingDao.getAll().forEach {
-            if (enabled) com.classvibe.app.notifications.ReminderScheduler.scheduleTraining(context, it, p)
-            else com.classvibe.app.notifications.ReminderScheduler.cancelTraining(context, it.id)
+        if (enabled && trainingDao.getAll().isEmpty()) {
+            trainingDao.insertAll(com.classvibe.app.data.DefaultTraining.days(room = cleanRoom ?: AppSettings.get(context).trainingRoom))
+        } else if (cleanRoom != null) {
+            trainingDao.getAll().forEach { trainingDao.upsert(it.copy(venue = cleanRoom)) }
         }
+        com.classvibe.app.notifications.ReminderScheduler.rescheduleTraining(context)
         toast(if (enabled) "🎯 Placement training added – ${trainingDao.getAll().size} days" else "Training tab hidden (your days are kept)")
     }
+
+    /** 🐍 / ☕ – which roast lines the training reminders use. */
+    fun setTrainingTrack(track: String) = io {
+        if (track != "PYTHON" && track != "JAVA") return@io
+        AppSettings.update(context) { it[AppSettings.Keys.TRAINING_TRACK] = track }
+        toast(if (track == "PYTHON") "🐍 Python track – prepare to get roasted" else "☕ Java track – public static void roast()")
+    }
+
+    /** 📍 Same training room for every day. */
+    fun setTrainingRoom(room: String) = io {
+        val clean = com.classvibe.app.data.InputGuard.shortText(room, 20)
+        AppSettings.update(context) { it[AppSettings.Keys.TRAINING_ROOM] = clean }
+        trainingDao.getAll().forEach { trainingDao.upsert(it.copy(venue = clean)) }
+    }
+
+    /** 💻 Daily LeetCode nudge time during training (-1 = off). */
+    fun setCodingNudge(minutes: Int) = io {
+        AppSettings.update(context) { it[AppSettings.Keys.CODING_NUDGE] = minutes.coerceIn(-1, 24 * 60 - 1) }
+        com.classvibe.app.notifications.ReminderScheduler.rescheduleTraining(context)
+    }
+
+    // ---------------- 🚌 commute
+    /** "HOSTEL" or "DAY"; day scholars also set when they leave home (-1 = not set). */
+    fun setCommute(kind: String, leaveHomeMinutes: Int = -1) = io {
+        if (kind != "HOSTEL" && kind != "DAY") return@io
+        AppSettings.update(context) {
+            it[AppSettings.Keys.COMMUTE] = kind
+            it[AppSettings.Keys.LEAVE_HOME] = if (kind == "DAY") leaveHomeMinutes.coerceIn(-1, 24 * 60 - 1) else -1
+        }
+        ReminderScheduler.scheduleGlobal(context)
+        if (kind == "DAY" && leaveHomeMinutes >= 0) toast("🚌 You'll be reminded to leave home at ${com.classvibe.app.parser.TimeUtils.formatFriendly(leaveHomeMinutes)} on college days")
+    }
+
+    // ---------------- ❄️ snow
+    fun setSnow(on: Boolean) = io { AppSettings.update(context) { it[AppSettings.Keys.SNOW] = on } }
 
     // =============================================================== 📅 semester calendar
 
@@ -374,7 +397,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _calendarUi.value = ui.copy(days = ui.days.map { if (it.date == day.date) day.copy(confidence = 2) else it })
     }
 
-    fun closeCalendarImport() { _calendarUi.value = CalendarImportUi() }
+    fun closeCalendarImport() {
+        _calendarUi.value = CalendarImportUi()
+        io { com.classvibe.app.data.CalendarStore.discardPending(context) }
+    }
+
+    /** 📎 Keep a copy of the original calendar file (asked only when it's missing). */
+    fun attachCalendarOriginal(uri: android.net.Uri, onDone: (Boolean) -> Unit) = io {
+        val ok = com.classvibe.app.data.CalendarStore.attachOriginal(context, uri)
+        toast(if (ok) "📎 Original saved – it stays even after updates" else "Couldn't copy that file (max 15 MB)")
+        withContext(Dispatchers.Main) { onDone(ok) }
+    }
 
     fun saveCalendar() = io {
         val ui = _calendarUi.value
@@ -474,7 +507,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val start = old.firstOrNull()?.startMinutes ?: com.classvibe.app.data.DefaultTraining.DEFAULT_START
         val end = old.firstOrNull()?.endMinutes ?: com.classvibe.app.data.DefaultTraining.DEFAULT_END
         trainingDao.deleteAll()
-        trainingDao.insertAll(com.classvibe.app.data.DefaultTraining.days(start, end))
+        trainingDao.insertAll(com.classvibe.app.data.DefaultTraining.days(start, end, AppSettings.get(context).trainingRoom))
         com.classvibe.app.notifications.ReminderScheduler.rescheduleTraining(context)
         toast("Default training dates restored")
     }
@@ -731,7 +764,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** What the 🧪 test button sends. */
     enum class TestKind(val label: String) {
         CLASS("⏰ Class reminder"), CLASS_END("✅ Class-ending (attendance buttons)"),
-        EXAM("📝 Exam countdown"), MORNING("🌅 Morning summary"), TRAINING("🎯 Placement training")
+        EXAM("📝 Exam countdown"), MORNING("🌅 Morning summary"), TRAINING("🎯 Placement training"),
+        CODING("💻 Daily LeetCode nudge"), HOME("🚌 Leave home")
     }
 
     /** The class a test is built from: on now → next today → next this week → a sample. */
@@ -816,7 +850,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val days = training.value
                 val day = com.classvibe.app.data.DefaultTraining.next(days, now) ?: days.lastOrNull()
                     ?: com.classvibe.app.data.TrainingDay(id = 9_996, dayNumber = 1, epochDay = today.plusDays(1).toEpochDay(), startMinutes = 9 * 60, endMinutes = 16 * 60)
-                val built = ReminderContent.trainingReminder(day, maxOf(days.size, 1), evening = day.date.isAfter(today), now = now)
+                val built = ReminderContent.trainingReminder(context, day, maxOf(days.count { !it.isFinalExam }, 1), evening = day.date.isAfter(today), now = now, prefs = p)
                 NotificationHelper.post(
                     context, id, NotificationHelper.CH_CLASSES, "🧪 Test • " + built.title, built.body, built.bigText,
                     subText = "Training reminder test • ${day.label}",
@@ -824,6 +858,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     group = NotificationHelper.GROUP_TESTS
                 )
                 toast("Training reminder test sent for ${day.label} 🎯")
+            }
+            TestKind.CODING -> {
+                val final = training.value.firstOrNull { it.isFinalExam }?.date
+                val built = ReminderContent.codingNudge(
+                    context, p, training.value.firstOrNull { it.date == today }?.dayNumber,
+                    final?.let { java.time.temporal.ChronoUnit.DAYS.between(today, it) }
+                )
+                NotificationHelper.post(
+                    context, id, NotificationHelper.CH_CLASSES, "🧪 Test • " + built.title, built.body, built.bigText,
+                    subText = "Daily LeetCode test", group = NotificationHelper.GROUP_TESTS
+                )
+                toast("LeetCode nudge test sent 💻")
+            }
+            TestKind.HOME -> {
+                val built = ReminderContent.leaveHome(context, p.copy(leaveHomeMinutes = p.leaveHomeMinutes.takeIf { it >= 0 } ?: (8 * 60)), 0, todays.firstOrNull(), todays.size)
+                NotificationHelper.post(
+                    context, id, NotificationHelper.CH_CLASSES, "🧪 Test • " + built.title, built.body, built.bigText,
+                    subText = "Leave-home test", group = NotificationHelper.GROUP_TESTS
+                )
+                toast("Leave-home test sent 🚌")
             }
             TestKind.MORNING -> {
                 val upcoming = exams.value.filter { !it.date.isBefore(today) && it.date.isBefore(today.plusDays(46)) }
@@ -913,7 +967,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun scanWithCamera(activityContext: Context) = io {
+    fun scanWithCamera(activityContext: Context) = io(Dispatchers.Main) {
         _scan.value = _scan.value.copy(busy = true, message = null)
         try {
             val raw = com.classvibe.app.qr.QrScanner.scanWithCamera(activityContext)

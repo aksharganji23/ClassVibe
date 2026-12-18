@@ -170,12 +170,14 @@ object CalendarTable {
             val sorted = ws.sortedBy { it.midY }
             var bucket = mutableListOf<PosWord>()
             var y = Float.NaN
+            var sumY = 0.0 // running total → the line's average height in O(1) per word
             for (w in sorted) {
                 if (bucket.isEmpty() || kotlin.math.abs(w.midY - y) <= w.h * 0.45f) {
                     bucket += w
-                    y = bucket.map { it.midY }.average().toFloat()
+                    sumY += w.midY
+                    y = (sumY / bucket.size).toFloat()
                 } else {
-                    out += Line(page, y, bucket.sortedBy { it.x }); bucket = mutableListOf(w); y = w.midY
+                    out += Line(page, y, bucket.sortedBy { it.x }); bucket = mutableListOf(w); y = w.midY; sumY = w.midY.toDouble()
                 }
             }
             if (bucket.isNotEmpty()) out += Line(page, y, bucket.sortedBy { it.x })

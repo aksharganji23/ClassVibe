@@ -84,13 +84,21 @@ private fun kindColor(k: CalKind): Color = when (k) {
 
 /** 📅 The imported semester calendar in ClassVibe's style, with "View original". */
 @Composable
-fun CalendarTabScreen(days: List<CalDay>, today: LocalDate, onEdit: () -> Unit) {
+fun CalendarTabScreen(
+    days: List<CalDay>, today: LocalDate, onEdit: () -> Unit,
+    onAttachOriginal: (android.net.Uri, (Boolean) -> Unit) -> Unit = { _, _ -> }
+) {
     val context = LocalContext.current
+    // Checked once (file I/O), not on every recomposition.
+    var hasOriginal by remember { mutableStateOf(CalendarStore.original(context) != null) }
+    var showOriginal by remember { mutableStateOf(false) }
+    val attachPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onAttachOriginal(uri) { ok -> if (ok) { hasOriginal = true; showOriginal = true } } }
     val byDate = remember(days) { days.associateBy { it.date } }
     val plan = remember(days) { CalendarPlan.build(days) }
     var month by remember { mutableStateOf(YearMonth.from(today)) }
     var picked by remember { mutableStateOf<CalDay?>(byDate[today]) }
-    var showOriginal by remember { mutableStateOf(false) }
     val first = days.minOfOrNull { it.date }?.let { YearMonth.from(it) }
     val last = days.maxOfOrNull { it.date }?.let { YearMonth.from(it) }
 
@@ -122,11 +130,13 @@ fun CalendarTabScreen(days: List<CalDay>, today: LocalDate, onEdit: () -> Unit) 
                         Text("${p.kind.emoji} ${p.label}: ${CalendarPlan.rangeText(p.from, p.to)}")
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                        OutlinedButton(onClick = {
-                            if (CalendarStore.original(context) == null) {
-                                Toast.makeText(context, "Re-upload the calendar once to keep a copy of the original.", Toast.LENGTH_LONG).show()
-                            } else showOriginal = true
-                        }) { Text("📄 View original") }
+                        if (hasOriginal) {
+                            OutlinedButton(onClick = { showOriginal = true }) { Text("📄 View original") }
+                        } else {
+                            OutlinedButton(onClick = {
+                                attachPicker.launch(arrayOf("application/pdf", "image/*", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/*"))
+                            }) { Text("📎 Attach original") }
+                        }
                         OutlinedButton(onClick = onEdit) { Text("✏️ Edit") }
                     }
                 }

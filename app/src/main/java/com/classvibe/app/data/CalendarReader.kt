@@ -37,6 +37,9 @@ object CalendarReader {
         val cr = context.contentResolver
         val mime = cr.getType(uri).orEmpty().lowercase()
         val name = uri.lastPathSegment.orEmpty().lowercase()
+        // ⚡ Same file read before (e.g. "Edit" → re-upload the same PDF)? Use the saved result instantly.
+        val hash = try { contentHash(context, uri) } catch (e: Unreadable) { throw e } catch (e: Exception) { null }
+        hash?.let { h -> ReadCache.get(context, h)?.let { onProgress("Already read before – instant ⚡"); return@withContext it } }
         val table = when {
             "pdf" in mime || name.endsWith(".pdf") -> fromPdf(context, uri, onProgress)
             "spreadsheetml" in mime || name.endsWith(".xlsx") -> {
@@ -45,18 +48,48 @@ object CalendarReader {
             }
             "csv" in mime || "comma-separated" in mime || name.endsWith(".csv") || "text/plain" in mime -> {
                 onProgress("Reading the CSV…")
-                cr.openInputStream(uri)?.bufferedReader()?.use { CalendarTable.fromGrid(csvGrid(it.readText())) }
+                cr.openInputStream(uri)?.bufferedReader()?.use { CalendarTable.fromGrid(csvGrid(InputGuard.payload(it.readText()))) }
             }
             "excel" in mime || name.endsWith(".xls") ->
                 throw Unreadable("Old .xls files can't be read – open it in Excel/Sheets and save as .xlsx or .csv, or share the PDF.")
             else -> {
                 onProgress("Reading the photo…")
-                val bmp = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                val bmp = decodeScaled(context, uri, 3000)
                     ?: throw Unreadable("Couldn't open that file. Try a PDF, photo, .xlsx or .csv.")
-                CalendarTable.fromWords(ocrWords(listOf(bmp), onProgress))
+                CalendarTable.fromWords(ocrPages(1, onProgress) { bmp })
             }
         }
-        table ?: throw Unreadable("Couldn't find a date-wise table in that file. Make sure the dates are in the first column (like 27-07-2026).")
+        val result = table
+            ?: throw Unreadable("Couldn't find a date-wise table in that file. Make sure the dates are in the first column (like 27-07-2026).")
+        hash?.let { h -> runCatching { ReadCache.put(context, h, result) } }
+        result
+    }
+
+    /** SHA-256 of the file (and refuses files that are too big to read safely). */
+    private fun contentHash(context: Context, uri: Uri): String? {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        var total = 0L
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                total += n
+                if (total > InputGuard.MAX_FILE_BYTES) throw Unreadable("That file is over 15 MB – export a smaller PDF or take a photo of the page.")
+                md.update(buf, 0, n)
+            }
+        } ?: return null
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** Big camera photos (50 MP…) are shrunk while decoding – same OCR quality, a fraction of the memory. */
+    private fun decodeScaled(context: Context, uri: Uri, maxSide: Int): Bitmap? {
+        val cr = context.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+        return cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
     }
 
     // ------------------------------------------------------------------ PDF
@@ -64,44 +97,48 @@ object CalendarReader {
     private suspend fun fromPdf(context: Context, uri: Uri, onProgress: (String) -> Unit): CalTable? {
         val fd: ParcelFileDescriptor = context.contentResolver.openFileDescriptor(uri, "r")
             ?: throw Unreadable("Couldn't open the PDF.")
-        val pages = mutableListOf<Bitmap>()
-        fd.use {
+        return fd.use {
             PdfRenderer(it).use { r ->
-                val count = minOf(r.pageCount, 40)
-                for (i in 0 until count) {
-                    onProgress("Rendering page ${i + 1} of $count…")
+                val count = minOf(r.pageCount, InputGuard.MAX_PDF_PAGES)
+                // ⚡ One page at a time: render → read → free. Before, all pages were kept in memory
+                // first (~19 MB each), which made bigger calendars slow and laggy.
+                CalendarTable.fromWords(ocrPages(count, onProgress) { i ->
                     r.openPage(i).use { page ->
                         // ~2600 px across a landscape page: small table text stays readable for OCR.
                         val scale = 2600f / maxOf(page.width, page.height)
                         val bmp = Bitmap.createBitmap((page.width * scale).toInt(), (page.height * scale).toInt(), Bitmap.Config.ARGB_8888)
                         bmp.eraseColor(Color.WHITE)
                         page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        pages += bmp
+                        bmp
                     }
-                }
+                })
             }
         }
-        return CalendarTable.fromWords(ocrWords(pages, onProgress))
     }
 
     // ------------------------------------------------------------------ OCR
 
-    private suspend fun ocrWords(pages: List<Bitmap>, onProgress: (String) -> Unit): List<PosWord> {
+    /** Reads [count] pages; each bitmap is made by [page] just before it's read and freed right after. */
+    private suspend fun ocrPages(count: Int, onProgress: (String) -> Unit, page: (Int) -> Bitmap): List<PosWord> {
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         val out = mutableListOf<PosWord>()
         try {
-            pages.forEachIndexed { i, bmp ->
-                onProgress("Reading page ${i + 1} of ${pages.size}…")
-                val text = try {
-                    recognizer.process(InputImage.fromBitmap(bmp, 0)).await()
-                } catch (e: com.google.mlkit.common.MlKitException) {
-                    throw Unreadable(MODEL_MSG)
+            for (i in 0 until count) {
+                onProgress(if (count == 1) "Reading the text…" else "Reading page ${i + 1} of $count…")
+                val bmp = page(i)
+                try {
+                    val text = try {
+                        recognizer.process(InputImage.fromBitmap(bmp, 0)).await()
+                    } catch (e: com.google.mlkit.common.MlKitException) {
+                        throw Unreadable(MODEL_MSG)
+                    }
+                    for (block in text.textBlocks) for (line in block.lines) for (el in line.elements) {
+                        val b = el.boundingBox ?: continue
+                        out += PosWord(el.text, b.left.toFloat(), b.top.toFloat(), b.width().toFloat(), b.height().toFloat(), i)
+                    }
+                } finally {
+                    bmp.recycle()
                 }
-                for (block in text.textBlocks) for (line in block.lines) for (el in line.elements) {
-                    val b = el.boundingBox ?: continue
-                    out += PosWord(el.text, b.left.toFloat(), b.top.toFloat(), b.width().toFloat(), b.height().toFloat(), i)
-                }
-                bmp.recycle()
             }
         } finally {
             recognizer.close()
@@ -261,22 +298,71 @@ object CalendarStore {
 
     private fun dir(context: Context) = File(context.filesDir, "calendar").apply { mkdirs() }
 
+    /** File type from the first bytes – content providers (Drive, WhatsApp…) often report no MIME type. */
+    private fun sniff(head: ByteArray, mime: String, uri: Uri): Pair<String, String> {
+        fun starts(vararg b: Int) = head.size >= b.size && b.indices.all { head[it] == b[it].toByte() }
+        return when {
+            starts(0x25, 0x50, 0x44, 0x46) -> "pdf" to "application/pdf"                       // %PDF
+            starts(0x89, 0x50, 0x4E, 0x47) -> "png" to "image/png"
+            starts(0xFF, 0xD8, 0xFF) -> "jpg" to "image/jpeg"
+            starts(0x50, 0x4B, 0x03, 0x04) -> "xlsx" to "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            "csv" in mime || "comma" in mime -> "csv" to "text/csv"
+            mime.startsWith("image/") -> "jpg" to mime
+            else -> (uri.lastPathSegment?.substringAfterLast('.', "bin")?.take(5)?.lowercase() ?: "bin") to
+                mime.ifBlank { "application/octet-stream" }
+        }
+    }
+
+    /**
+     * Copies [uri] into the calendar folder as "<name>.<ext>" (+ "<name>.mime").
+     * Written to a temp file first, so a failed copy never destroys the existing file.
+     */
+    private fun copyIn(context: Context, uri: Uri, name: String): Boolean {
+        val cr = context.contentResolver
+        val d = dir(context)
+        val tmp = File(d, "$name.tmp")
+        var total = 0L
+        val head = ByteArray(8)
+        var headLen = 0
+        val ok = runCatching {
+            cr.openInputStream(uri)?.use { input ->
+                tmp.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        if (headLen < head.size) {
+                            val take = minOf(head.size - headLen, n)
+                            System.arraycopy(buf, 0, head, headLen, take); headLen += take
+                        }
+                        total += n
+                        if (total > InputGuard.MAX_FILE_BYTES) error("too big")
+                        out.write(buf, 0, n)
+                    }
+                }
+                true
+            } ?: false
+        }.getOrDefault(false)
+        if (!ok || total == 0L) { tmp.delete(); return false }
+        val (ext, mime) = sniff(head.copyOf(headLen), cr.getType(uri).orEmpty(), uri)
+        d.listFiles()?.filter { it.name.startsWith("$name.") && it.name != tmp.name }?.forEach { it.delete() }
+        if (!tmp.renameTo(File(d, "$name.$ext"))) { tmp.delete(); return false }
+        File(d, "$name.mime").writeText(mime)
+        return true
+    }
+
     /** Keeps a private copy of the picked file while it's being reviewed. */
     fun keepPending(context: Context, uri: Uri) {
-        val cr = context.contentResolver
-        val mime = cr.getType(uri).orEmpty().ifBlank { "application/octet-stream" }
-        val ext = when {
-            "pdf" in mime -> "pdf"
-            "spreadsheetml" in mime -> "xlsx"
-            "csv" in mime || "comma" in mime -> "csv"
-            "png" in mime -> "png"
-            mime.startsWith("image/") -> "jpg"
-            else -> uri.lastPathSegment?.substringAfterLast('.', "bin")?.take(5) ?: "bin"
-        }
-        dir(context).listFiles()?.filter { it.name.startsWith("pending.") }?.forEach { it.delete() }
-        cr.openInputStream(uri)?.use { input -> File(dir(context), "pending.$ext").outputStream().use { input.copyTo(it) } }
-        File(dir(context), "pending.mime").writeText(mime)
+        copyIn(context, uri, "pending")
     }
+
+    /** Import cancelled: forget the pending copy, so it can never replace the real original later. */
+    fun discardPending(context: Context) {
+        File(context.filesDir, "calendar").listFiles()?.filter { it.name.startsWith("pending.") }?.forEach { it.delete() }
+    }
+
+    /** 📎 Attach the original file to an already-saved calendar (no re-reading, nothing else changes). */
+    fun attachOriginal(context: Context, uri: Uri): Boolean = copyIn(context, uri, "original")
 
     /** Saving the calendar makes the pending copy the original. */
     fun commitOriginal(context: Context) {
@@ -290,11 +376,42 @@ object CalendarStore {
     /** The original calendar file and its MIME type, or null. */
     fun original(context: Context): Pair<File, String>? {
         val d = File(context.filesDir, "calendar")
-        val f = d.listFiles()?.firstOrNull { it.name.startsWith("original.") && it.name != "original.mime" } ?: return null
+        val f = d.listFiles()?.firstOrNull {
+            it.name.startsWith("original.") && it.name != "original.mime" && !it.name.endsWith(".tmp") && it.length() > 0
+        } ?: return null
         val mime = File(d, "original.mime").takeIf { it.exists() }?.readText()?.ifBlank { null } ?: when (f.extension) {
             "pdf" -> "application/pdf"; "png" -> "image/png"; "jpg" -> "image/jpeg"; "csv" -> "text/csv"
             "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; else -> "application/octet-stream"
         }
         return f to mime
+    }
+}
+
+/** ⚡ Results of calendar files already read, by file hash (newest 3 kept). */
+object ReadCache {
+    private fun dir(context: Context) = File(context.filesDir, "calendar_cache").apply { mkdirs() }
+
+    fun get(context: Context, hash: String): CalTable? = runCatching {
+        val f = File(dir(context), "$hash.json")
+        if (!f.exists()) return null
+        val o = JSONObject(f.readText())
+        val h = o.getJSONArray("headers").let { a -> List(a.length()) { a.getString(it) } }
+        val rows = o.getJSONArray("rows").let { a ->
+            List(a.length()) { i ->
+                val r = a.getJSONObject(i)
+                val c = r.getJSONArray("c")
+                CalRow(LocalDate.ofEpochDay(r.getLong("d")), List(c.length()) { c.getString(it) })
+            }
+        }
+        f.setLastModified(System.currentTimeMillis())
+        CalTable(h, rows)
+    }.getOrNull()
+
+    fun put(context: Context, hash: String, table: CalTable) {
+        val o = JSONObject()
+            .put("headers", JSONArray(table.headers))
+            .put("rows", JSONArray(table.rows.map { r -> JSONObject().put("d", r.date.toEpochDay()).put("c", JSONArray(r.cells)) }))
+        File(dir(context), "$hash.json").writeText(o.toString())
+        dir(context).listFiles()?.sortedByDescending { it.lastModified() }?.drop(3)?.forEach { it.delete() }
     }
 }

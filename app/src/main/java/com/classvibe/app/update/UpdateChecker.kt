@@ -257,8 +257,19 @@ object UpdateChecker {
         }
     }
 
+    /** https + github.com / *.githubusercontent.com / *.github.io only. */
+    fun isTrustedUrl(url: String?): Boolean {
+        val u = runCatching { java.net.URI(url ?: return false) }.getOrNull() ?: return false
+        val host = u.host?.lowercase() ?: return false
+        return u.scheme == "https" && (host == "github.com" || host.endsWith(".githubusercontent.com") || host.endsWith(".github.io"))
+    }
+
     /** Starts the download with the system DownloadManager into the app's own folder. */
     suspend fun download(context: Context, info: UpdateInfo): Long {
+        // 🛡️ Only real ClassVibe release files from GitHub, over HTTPS, with a plain file name
+        // (no "../" tricks). The checksum + signing-key check after download still applies.
+        if (!isTrustedUrl(info.apkUrl)) throw SecurityException("Update link isn't from GitHub – ignored for your safety.")
+        if (!Regex("""^ClassVibe[-A-Za-z0-9.]*\.apk$""").matches(info.apkName)) throw SecurityException("Unexpected update file name.")
         val dm = context.getSystemService(DownloadManager::class.java)
         File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), info.apkName).delete()
         val request = DownloadManager.Request(Uri.parse(info.apkUrl))
@@ -321,7 +332,7 @@ object UpdateChecker {
         if (!file.exists()) return@withContext "Downloaded file not found."
         // 1) Checksum published with the release (in version.json, or the .sha256 file).
         val expected = info.sha256?.lowercase() ?: run {
-            val shaUrl = info.shaUrl ?: return@withContext "This release has no .sha256 checksum file."
+            val shaUrl = info.shaUrl?.takeIf { isTrustedUrl(it) } ?: return@withContext "This release has no trusted .sha256 checksum file."
             try {
                 get(shaUrl).trim().split(Regex("""\s+""")).first().lowercase()
             } catch (e: Exception) {

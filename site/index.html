@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ClassVibe ⚡ – the timetable app that roasts you on time</title>
   <meta name="description" content="Offline Android timetable with funny class reminders, exam planner, attendance & bunk planner, QR sharing. No accounts, no ads, no trackers.">
@@ -31,7 +32,7 @@
         <p class="meta"><a id="onetap" href="#" style="display:none">⚡ One-tap update edition</a> <span style="opacity:.75">– installs its own updates; Play Protect may warn once.</span></p>
       </div>
       <div class="qr-card">
-        <img src="download-qr.png" alt="QR code that opens the ClassVibe website" width="220" height="220">
+        <img src="download-qr.png" alt="QR code that opens the ClassVibe website" width="220" height="220" loading="lazy" decoding="async">
         <p>On a laptop? Scan with your phone 📱</p>
       </div>
     </div>
@@ -45,7 +46,7 @@
       <div class="card"><b>🧮 Bunk planner</b><p>Attendance % calculator, “can I skip 2?”, safe days. Stay above 75 % – responsibly.</p></div>
       <div class="card"><b>🔳 Funny QR sharing</b><p>Share classes or exams with friends. Scanning only adds new stuff – never overwrites.</p></div>
       <div class="card"><b>📅 Semester calendar</b><p>Upload your college's academic calendar – holidays, exam weeks and swapped days are applied automatically. Upload the exam timetable for subject-wise reminders.</p></div>
-      <div class="card"><b>👩‍🏫 For teachers too</b><p>Teacher mode with "Taken / Not taken". App in English, తెలుగు and हिन्दी.</p></div>
+      <div class="card"><b>🎯 Training &amp; roasts</b><p>Placement training with 🐍 Python / ☕ Java roasts, a daily LeetCode nudge and a 🚌 leave-home alarm. App in English, తెలుగు and हिन्दी.</p></div>
       <div class="card"><b>📢 Tell my class</b><p>Class reps share "cancelled" or "room changed" as a link or QR – one tap applies it in everyone's app.</p></div>
       <div class="card"><b>👯 Bunk buddy</b><p>Compare with a friend's timetable and see when you're both free.</p></div>
       <div class="card"><b>📆 Calendar export</b><p>Classes, exams and holidays into Google, Samsung or Outlook calendar (.ics).</p></div>
@@ -83,6 +84,6 @@
     <span id="ver"></span>
   </footer>
 
-  <script src="app.js"></script>
+  <script src="app.js" defer></script>
 </body>
 </html>

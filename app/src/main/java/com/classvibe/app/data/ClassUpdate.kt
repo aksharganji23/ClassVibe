@@ -49,7 +49,10 @@ data class ClassUpdate(
 
     companion object {
         /** Accepts the code, a classvibe://update?d=… link, a …/u.html#… link, or a whole WhatsApp message containing one. */
-        fun parse(text: String): ClassUpdate? {
+        fun parse(text0: String): ClassUpdate? {
+            // 🛡️ Links/QRs come from anyone – cap the size and clean every field before it's shown or saved.
+            if (text0.length > 4000) return null
+            val text = text0
             val code = Regex("""u\.html#([A-Za-z0-9_-]{8,})""").find(text)?.groupValues?.get(1)
                 ?: Regex("""classvibe://update\?d=([A-Za-z0-9_-]{8,})""").find(text)?.groupValues?.get(1)
                 ?: text.trim().takeIf { Regex("""^[A-Za-z0-9_-]{16,}$""").matches(it) }
@@ -58,10 +61,16 @@ data class ClassUpdate(
                 val raw = String(Base64.getUrlDecoder().decode(code), Charsets.UTF_8)
                 val p = raw.split("|")
                 if (p.size < 8 || p[0] != "CVU1") return null
+                val date = LocalDate.ofEpochDay(p[2].toLong())
+                val start = p[3].toInt()
+                // Only updates for the near future make sense; anything else is a broken or fake link.
+                val today = LocalDate.now()
+                if (date.isBefore(today.minusDays(1)) || date.isAfter(today.plusDays(14)) || start !in 0 until 24 * 60) return null
                 ClassUpdate(
-                    kind = Kind.valueOf(p[1]), date = LocalDate.ofEpochDay(p[2].toLong()), startMinutes = p[3].toInt(),
-                    course = p[4], room = p[5], message = p[6], from = p[7]
-                )
+                    kind = Kind.valueOf(p[1]), date = date, startMinutes = start,
+                    course = InputGuard.shortText(p[4], 80), room = InputGuard.shortText(p[5], 20),
+                    message = InputGuard.shortText(p[6], 160), from = InputGuard.shortText(p[7], 30)
+                ).takeIf { it.course.isNotBlank() }
             } catch (e: Exception) {
                 null
             }

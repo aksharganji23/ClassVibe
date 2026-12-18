@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -156,13 +157,38 @@ private fun AppRoot(requestedTab: MutableIntState, requestedAction: MutableState
     }
     ClassVibeTheme(p.themeMode) {
         androidx.compose.runtime.CompositionLocalProvider(
-            com.classvibe.app.ui.i18n.LocalLanguage provides p.language,
-            com.classvibe.app.ui.i18n.LocalTeacher provides (p.role == "TEACHER")
+            com.classvibe.app.ui.i18n.LocalLanguage provides p.language
         ) {
             if (p.themeMode == ThemeMode.UNSET) {
                 OnboardingScreen(onDone = { vm.setTheme(it) })
             } else {
-                MainScaffold(vm, p, requestedTab, requestedAction)
+                // ❄️ Winter snow (1 Dec – 15 Jan, switch in Settings → Appearance).
+                val ctx = LocalContext.current
+                val today = java.time.LocalDate.now()
+                val snow = remember(p.snowEffect, today) {
+                    com.classvibe.app.ui.components.SnowState(
+                        p.snowEffect && com.classvibe.app.ui.components.SnowState.inSeason(today) &&
+                            com.classvibe.app.ui.components.SnowState.deviceAllows(ctx)
+                    )
+                }
+                androidx.compose.runtime.CompositionLocalProvider(com.classvibe.app.ui.components.LocalSnow provides snow) {
+                    Box(
+                        Modifier.fillMaxSize().then(
+                            if (!snow.active) Modifier else Modifier.pointerInput(snow) {
+                                // Watches taps without taking them: each tap shakes some snow off.
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                        if (e.changes.any { it.pressed && !it.previousPressed }) snow.shake()
+                                    }
+                                }
+                            }
+                        )
+                    ) {
+                        MainScaffold(vm, p, requestedTab, requestedAction)
+                        com.classvibe.app.ui.components.SnowOverlay(snow)
+                    }
+                }
             }
         }
     }
@@ -266,7 +292,6 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         vm.checkForUpdates(manual = false)
-        vm.refreshPin()
     }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(Unit) { importVm.messages.collect { snackbar.showSnackbar(it) } }
@@ -409,7 +434,7 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                             announcements = prefs.announcements,
                             onDismissAnnouncement = { vm.dismissAnnouncement(it) },
                             trainingNext = if (prefs.trainingEnabled) com.classvibe.app.data.DefaultTraining.next(training, now) else null,
-                            trainingTotal = training.size,
+                            trainingTotal = training.count { !it.isFinalExam },
                             onOpenTraining = { goTo(AppTab.TRAINING) },
                             onOpenDownloads = { vm.openDownloads() },
                             calendarHeadsUp = examPrompt?.first ?: com.classvibe.app.data.CalendarPlan.headsUp(savedCalendar, now.toLocalDate()),
@@ -458,7 +483,8 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                         )
                         AppTab.CALENDAR -> com.classvibe.app.ui.screens.CalendarTabScreen(
                             days = savedCalendar, today = now.toLocalDate(),
-                            onEdit = { vm.editSavedCalendar(); overlay = Overlay.CALENDAR }
+                            onEdit = { vm.editSavedCalendar(); overlay = Overlay.CALENDAR },
+                            onAttachOriginal = { uri, done -> vm.attachCalendarOriginal(uri, done) }
                         )
                         AppTab.TRAINING -> com.classvibe.app.ui.screens.TrainingScreen(
                             days = training, now = now,
@@ -505,36 +531,26 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
         }
     }
 
-    // Asked once: student or teacher?
-    if (prefs.role.isBlank() && !showWhatsNew && overlay == null) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { },
-            title = { Text("👋 Who's using ClassVibe?") },
-            text = { Text("Students get attendance %, bunk planner and condonation alerts. Teachers get reminders for the classes and sections they teach, plus their teaching load.\n\nYou can change this in ⚙️ Settings.") },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.setRole(false) }) { Text("🎒 I'm a student") } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { vm.setRole(true) }) { Text("👩‍🏫 I'm a teacher") } }
+    // Asked once per training block: placement training (🐍 Python / ☕ Java + room)?
+    val trainingOpen = !java.time.LocalDate.now().isAfter(com.classvibe.app.data.DefaultTraining.FINAL_EXAM)
+    var trackLater by remember { mutableStateOf(false) }
+    if (trainingOpen && !prefs.trainingAsked && !showWhatsNew && overlay == null) {
+        com.classvibe.app.ui.screens.TrainingSetupDialog(
+            askJoin = true, initialRoom = prefs.trainingRoom,
+            onSave = { track, room -> vm.setTrainingEnabled(true, track, room) },
+            onNo = { vm.dismissTrainingQuestion() }
+        )
+    } else if (trainingOpen && prefs.trainingEnabled && prefs.trainingTrack.isBlank() && !trackLater && !showWhatsNew && overlay == null) {
+        com.classvibe.app.ui.screens.TrainingSetupDialog(
+            askJoin = false, initialRoom = prefs.trainingRoom,
+            onSave = { track, room -> vm.setTrainingEnabled(true, track, room) },
+            onNo = { trackLater = true }
         )
     }
-
-    // Asked once: is this student in placement training?
-    if (prefs.role.isNotBlank() && !prefs.trainingAsked && !showWhatsNew && overlay == null) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { },
-            title = { Text("🎯 Placement training?") },
-            text = {
-                Text(
-                    "Are you attending placement training? ClassVibe will add the training calendar " +
-                        "(${com.classvibe.app.data.DefaultTraining.DATES.size} days), show a Training tab and remind you the evening before " +
-                        "and before each session.\n\nYou can change this any time in ⚙️ Settings."
-                )
-            },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.setTrainingEnabled(true) }) { Text("Yes, I'm in training") } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { vm.dismissTrainingQuestion() }) { Text("No") } }
-        )
-    }
+    val trainingQuestionDone = prefs.trainingAsked || !trainingOpen
 
     // Asked once (after the training question): does the college give a semester calendar?
-    if (prefs.trainingAsked && !prefs.calendarAsked && !showWhatsNew && overlay == null) {
+    if (trainingQuestionDone && !prefs.calendarAsked && !showWhatsNew && overlay == null) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { },
             title = { Text("📅 Semester calendar?") },
@@ -552,6 +568,11 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
         )
     }
 
+    // Asked once (after the calendar question): hosteller or day scholar?
+    if (trainingQuestionDone && prefs.calendarAsked && prefs.commute.isBlank() && !showWhatsNew && overlay == null) {
+        com.classvibe.app.ui.screens.CommuteDialog(onSave = { kind, min -> vm.setCommute(kind, min) })
+    }
+
     // 📢 A class update arrived (link / QR)
     val incoming by vm.incomingUpdate.collectAsStateWithLifecycle()
     incoming?.let { u ->
@@ -561,12 +582,12 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
             title = { Text("${u.kind.emoji} ${u.kind.label}") },
             text = {
                 Text(
-                    u.humanText() + (if (u.from.isNotBlank()) "\n\nFrom: ${u.from}" else "") + "\n\n" +
+                    u.humanText() + "\n\nFrom: " + u.from.ifBlank { "someone (no name given)" } + "\n\n" +
                         when {
                             u.kind == com.classvibe.app.data.ClassUpdate.Kind.NOTE -> "It will show on your Today screen."
                             match != null -> "Matches your ${match.course} at ${match.startTimeText}."
                             else -> "⚠️ I couldn't find this class on that day in your timetable."
-                        }
+                        } + "\n\n🛡️ Anyone can make these links – apply it only if it came from your class rep, teacher or official group."
                 )
             },
             confirmButton = {

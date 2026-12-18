@@ -39,7 +39,7 @@ object CsvTimetableParser {
     )
 
     fun parse(text: String): ParseResult {
-        val rows = tokenize(text.removePrefix("﻿"))
+        val rows = tokenize(com.classvibe.app.data.InputGuard.payload(text).removePrefix("﻿"))
             .filter { row -> row.any { it.isNotBlank() } }
         if (rows.isEmpty()) return ParseResult(emptyList(), listOf("The file is empty."), "CSV")
 
