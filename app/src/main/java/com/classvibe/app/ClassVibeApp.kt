@@ -24,6 +24,8 @@ class ClassVibeApp : Application() {
             runCatching { com.classvibe.app.data.TrainingUpgrade.run(app) }
             // v2.1: the always-on "next class" notification is gone – remove any that's still showing.
             runCatching { NotificationHelper.removeLegacyPin(app) }
+            // 🎒 College reopened after the semester break → start the new semester.
+            runCatching { com.classvibe.app.notifications.BreakInfo.rollOverIfReopened(app) }
         }
     }
 }

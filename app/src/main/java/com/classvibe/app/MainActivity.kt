@@ -175,11 +175,16 @@ private fun AppRoot(requestedTab: MutableIntState, requestedAction: MutableState
                     Box(
                         Modifier.fillMaxSize().then(
                             if (!snow.active) Modifier else Modifier.pointerInput(snow) {
-                                // Watches taps without taking them: each tap shakes some snow off.
+                                // Watches taps and swipes without taking them: taps shake snow off, swipes blow flakes.
                                 awaitPointerEventScope {
                                     while (true) {
                                         val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                                         if (e.changes.any { it.pressed && !it.previousPressed }) snow.shake()
+                                        // Swipes blow the nearby flakes the same way.
+                                        e.changes.firstOrNull { it.pressed && it.previousPressed }?.let { c ->
+                                            val d = c.position - c.previousPosition
+                                            snow.touch(c.position.x, c.position.y, d.x, d.y, c.uptimeMillis - c.previousUptimeMillis)
+                                        }
                                     }
                                 }
                             }
@@ -217,6 +222,9 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
     val downloadProgress by vm.downloadProgress.collectAsStateWithLifecycle()
     val training by vm.training.collectAsStateWithLifecycle()
     val savedCalendar by vm.savedCalendar.collectAsStateWithLifecycle()
+    // 🏖️ Semester break (re-checked when semester dates, the reopening date, the calendar or the day change).
+    val semesterBreak by vm.semesterBreak.collectAsStateWithLifecycle()
+    LaunchedEffect(prefs.semesterEndEpochDay, prefs.reopenEpochDay, prefs.calendarSummary, now.toLocalDate()) { vm.refreshBreak() }
     val examPrompt = androidx.compose.runtime.remember(savedCalendar, exams, now.toLocalDate()) {
         com.classvibe.app.data.ExamTimetable.prompt(savedCalendar, exams, now.toLocalDate(), AppViewModel.CAL_EXAM_NOTE)
     }
@@ -433,6 +441,10 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                             onBroadcast = { broadcastFor = it },
                             announcements = prefs.announcements,
                             onDismissAnnouncement = { vm.dismissAnnouncement(it) },
+                            semesterBreak = semesterBreak,
+                            newSemester = prefs.newSemesterNotice,
+                            onDismissNewSemester = { vm.dismissNewSemester() },
+                            onOpenSettings = { overlay = Overlay.SETTINGS },
                             trainingNext = if (prefs.trainingEnabled) com.classvibe.app.data.DefaultTraining.next(training, now) else null,
                             trainingTotal = training.count { !it.isFinalExam },
                             onOpenTraining = { goTo(AppTab.TRAINING) },
@@ -484,7 +496,8 @@ private fun MainScaffold(vm: AppViewModel, prefs: AppPrefs, requestedTab: Mutabl
                         AppTab.CALENDAR -> com.classvibe.app.ui.screens.CalendarTabScreen(
                             days = savedCalendar, today = now.toLocalDate(),
                             onEdit = { vm.editSavedCalendar(); overlay = Overlay.CALENDAR },
-                            onAttachOriginal = { uri, done -> vm.attachCalendarOriginal(uri, done) }
+                            onAttachOriginal = { uri, done -> vm.attachCalendarOriginal(uri, done) },
+                            weekStartsSunday = prefs.weekStartsSunday
                         )
                         AppTab.TRAINING -> com.classvibe.app.ui.screens.TrainingScreen(
                             days = training, now = now,

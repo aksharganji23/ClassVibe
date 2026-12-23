@@ -130,6 +130,12 @@ data class AppPrefs(
     val leaveHomeMinutes: Int = -1,
     /** ❄️ Winter snow effect (1 Dec – 15 Jan). */
     val snowEffect: Boolean = true,
+    /** 📅 Calendar grid starts the week on Sunday (false = Monday). */
+    val weekStartsSunday: Boolean = true,
+    /** 🏖️ College reopening date set by the student (overrides the calendar's), epoch day. */
+    val reopenEpochDay: Long? = null,
+    /** 🎒 Show "new semester – update your timetable" on Today (set when college reopens). */
+    val newSemesterNotice: Boolean = false,
     /** One-day room changes: "epochDay:classId" → room. */
     val roomOverrides: Map<String, String> = emptyMap(),
     // 📅 Semester calendar
@@ -212,6 +218,9 @@ object AppSettings {
         val COMMUTE = stringPreferencesKey("commute")
         val LEAVE_HOME = intPreferencesKey("leave_home_minutes")
         val SNOW = booleanPreferencesKey("snow_effect")
+        val WEEK_SUNDAY = booleanPreferencesKey("week_starts_sunday")
+        val REOPEN = longPreferencesKey("college_reopens")
+        val NEW_SEM_NOTICE = booleanPreferencesKey("new_semester_notice")
         val ROOM_OVERRIDES = stringSetPreferencesKey("room_overrides") // "epochDay:classId=room"
         val CAL_SUMMARY = stringPreferencesKey("calendar_summary")
         val DAY_SWAPS = stringSetPreferencesKey("day_swaps")           // "epochDay:weekday"
@@ -288,6 +297,9 @@ object AppSettings {
         commute = p[Keys.COMMUTE]?.takeIf { it == "HOSTEL" || it == "DAY" }.orEmpty(),
         leaveHomeMinutes = (p[Keys.LEAVE_HOME] ?: -1).coerceIn(-1, 24 * 60 - 1),
         snowEffect = p[Keys.SNOW] ?: true,
+        weekStartsSunday = p[Keys.WEEK_SUNDAY] ?: true,
+        reopenEpochDay = p[Keys.REOPEN],
+        newSemesterNotice = p[Keys.NEW_SEM_NOTICE] ?: false,
         roomOverrides = (p[Keys.ROOM_OVERRIDES] ?: emptySet()).mapNotNull { e ->
             val k = e.substringBefore('=', ""); val v = e.substringAfter('=', "")
             if (k.isBlank() || v.isBlank()) null else k to v

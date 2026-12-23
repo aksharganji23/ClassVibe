@@ -480,6 +480,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             p[AppSettings.Keys.CAL_ASKED] = true
         }
         ReminderScheduler.rescheduleAll(context)
+        refreshBreakNow()
         return summary
     }
 
@@ -601,7 +602,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (day != null) p[AppSettings.Keys.SEM_END] = day
         }
         resync()
+        refreshBreakNow()
     }
+
+    // ---------------- 🏖️ semester break
+    private val _semesterBreak = MutableStateFlow<com.classvibe.app.data.SemesterBreak.State?>(null)
+    /** Non-null while on the semester break (Today shows a break card instead of classes). */
+    val semesterBreak: StateFlow<com.classvibe.app.data.SemesterBreak.State?> = _semesterBreak.asStateFlow()
+
+    private suspend fun refreshBreakNow() {
+        com.classvibe.app.notifications.BreakInfo.rollOverIfReopened(context)
+        _semesterBreak.value = com.classvibe.app.notifications.BreakInfo.current(context, AppSettings.get(context))
+    }
+
+    fun refreshBreak() = io { refreshBreakNow() }
+
+    /** "College reopens" date set by the student (null = use the calendar's). */
+    fun setReopenDate(date: LocalDate?) = io {
+        AppSettings.update(context) { p -> if (date == null) p.remove(AppSettings.Keys.REOPEN) else p[AppSettings.Keys.REOPEN] = date.toEpochDay() }
+        ReminderScheduler.scheduleGlobal(context)
+        refreshBreakNow()
+    }
+
+    fun dismissNewSemester() = io { AppSettings.update(context) { it[AppSettings.Keys.NEW_SEM_NOTICE] = false } }
+
+    fun setWeekStartsSunday(on: Boolean) = io { AppSettings.update(context) { it[AppSettings.Keys.WEEK_SUNDAY] = on } }
 
     fun markWhatsNewSeen() = io {
         AppSettings.update(context) { it[AppSettings.Keys.LAST_SEEN_VERSION] = BuildConfig.VERSION_CODE }

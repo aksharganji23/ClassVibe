@@ -3,6 +3,17 @@
 All notable changes to ClassVibe. Versions follow `MAJOR.MINOR.PATCH`.
 The release workflow copies the section for each tag into the GitHub Release notes.
 
+## [2.2.0] – Holiday Mode 🏖️❄️
+
+### Added
+- 🏖️ **Semester break mode** – after the semester's last working day *and* its end-term / lab exams, ClassVibe goes quiet: no class, morning, weekend or leave-home notifications. Just **one note a week** ("🏖️ Semester break – college reopens Mon, 4 Jan (12 days)") and a break card on Today. Exam and training reminders still come.
+- 📅 **Reopening day** is read from the semester calendar (first teaching day after orientation / "commencement of even semester"), or set it yourself in ⚙️ → 🏫 Semester → College reopens.
+- 🎒 On reopening day the new semester starts automatically (timetable reminders come back) and Today asks if you have a new timetable.
+- 📅 Calendar grid starts the week on **Sunday** (switch to Monday in ⚙️ → 📅 Semester calendar).
+
+### Changed
+- ❄️ **Realistic snow** – 150 mostly tiny flakes in three depths (far ones small and faint, near ones softly blurred), a few turning six-point crystals, individual flutter and wind gusts. **Swipe and the flakes near your finger are blown your way.** Snow on the dock and cards is now an uneven drift with a soft shadow and sparkles.
+
 ## [2.1.0] – Roast Season 🔥❄️
 
 ### Added

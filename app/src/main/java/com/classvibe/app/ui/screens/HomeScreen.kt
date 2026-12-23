@@ -84,6 +84,10 @@ fun HomeScreen(
     onBroadcast: (ClassSchedule) -> Unit = {},
     announcements: List<String> = emptyList(),
     onDismissAnnouncement: (String) -> Unit = {},
+    semesterBreak: com.classvibe.app.data.SemesterBreak.State? = null,
+    newSemester: Boolean = false,
+    onDismissNewSemester: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     notificationsEnabled: Boolean,
     exactAlarmsAllowed: Boolean,
     onEnableNotifications: () -> Unit,
@@ -127,6 +131,46 @@ fun HomeScreen(
         }
         if (!exactAlarmsAllowed) item {
             WarningBanner("Allow \"Alarms & reminders\" so reminders arrive exactly on time.", "Allow", onAllowExactAlarms)
+        }
+        // 🏖️ Semester break: no classes until college reopens.
+        semesterBreak?.let { b ->
+            item {
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(18.dp)) {
+                        Text(com.classvibe.app.data.SemesterBreak.headline(b, date), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (b.reopen == null) "Semester's done – no class reminders. Tell me when college reopens and I'll get ready."
+                            else "No class reminders till then – just one note a week. Your timetable comes back on reopening day.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (b.reopen == null) androidx.compose.material3.TextButton(onClick = onOpenSettings) { Text("📅 Set reopening date") }
+                    }
+                }
+            }
+        }
+        // 🎒 College reopened – the old timetable may have changed.
+        if (newSemester) item {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(18.dp)) {
+                    Text("🎒 New semester – welcome back!", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Got a new timetable or semester calendar? Import them so reminders and attendance stay right.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.TextButton(onClick = { onDismissNewSemester(); onGoToImport() }) { Text("📥 New timetable") }
+                        androidx.compose.material3.TextButton(onClick = onDismissNewSemester) { Text("Same as before") }
+                    }
+                }
+            }
         }
         // 📢 Announcements from the class rep (today and tomorrow)
         announcements.filter { a ->

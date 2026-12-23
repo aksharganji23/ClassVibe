@@ -86,7 +86,8 @@ private fun kindColor(k: CalKind): Color = when (k) {
 @Composable
 fun CalendarTabScreen(
     days: List<CalDay>, today: LocalDate, onEdit: () -> Unit,
-    onAttachOriginal: (android.net.Uri, (Boolean) -> Unit) -> Unit = { _, _ -> }
+    onAttachOriginal: (android.net.Uri, (Boolean) -> Unit) -> Unit = { _, _ -> },
+    weekStartsSunday: Boolean = true
 ) {
     val context = LocalContext.current
     // Checked once (file I/O), not on every recomposition.
@@ -153,12 +154,13 @@ fun CalendarTabScreen(
                         TextButton(enabled = last == null || month < last, onClick = { month = month.plusMonths(1) }) { Text("›") }
                     }
                     Row {
-                        listOf("M", "T", "W", "T", "F", "S", "S").forEach {
+                        (if (weekStartsSunday) listOf("S", "M", "T", "W", "T", "F", "S") else listOf("M", "T", "W", "T", "F", "S", "S")).forEach {
                             Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     val firstDay = month.atDay(1)
-                    val lead = firstDay.dayOfWeek.value - 1
+                    // Empty cells before the 1st: Sunday-first (S M T W T F S) or Monday-first.
+                    val lead = if (weekStartsSunday) firstDay.dayOfWeek.value % 7 else firstDay.dayOfWeek.value - 1
                     val cells = lead + month.lengthOfMonth()
                     (0 until (cells + 6) / 7).forEach { week ->
                         Row {

@@ -23,6 +23,13 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
 
     private val db get() = AppDatabase.get(applicationContext)
 
+    /** Kinds that stay silent during the semester break (exams and placement training still remind). */
+    private val BREAK_QUIET = setOf(
+        ReminderScheduler.Kind.CLASS, ReminderScheduler.Kind.CLASS_END, ReminderScheduler.Kind.MORNING,
+        ReminderScheduler.Kind.WEEKEND, ReminderScheduler.Kind.LEAVE, ReminderScheduler.Kind.HOME,
+        ReminderScheduler.Kind.VIBRATE_ON, ReminderScheduler.Kind.VIBRATE_OFF
+    )
+
     override suspend fun doWork(): Result {
         val kind = inputData.getString(ReminderScheduler.EXTRA_KIND)
             ?.let { k -> ReminderScheduler.Kind.entries.firstOrNull { it.name == k } }
@@ -32,6 +39,15 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         val prefs = AppSettings.get(applicationContext)
         prefsForDay = prefs
         val now = LocalDateTime.now()
+
+        // 🏖️ Semester break: no class, morning, weekend or leave-home notifications – just the weekly note.
+        if (kind != ReminderScheduler.Kind.BREAK && kind in BREAK_QUIET &&
+            BreakInfo.current(applicationContext, prefs, now.toLocalDate()) != null
+        ) {
+            ReminderScheduler.scheduleGlobal(applicationContext, prefs)
+            NowNextWidget.requestUpdate(applicationContext)
+            return Result.success()
+        }
 
         when (kind) {
             ReminderScheduler.Kind.CLASS -> handleClass(id, lead, prefs, now)
@@ -45,6 +61,7 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             ReminderScheduler.Kind.VIBRATE_OFF -> handleVibrate(id, false, prefs, now)
             ReminderScheduler.Kind.CODING -> handleCoding(prefs, now)
             ReminderScheduler.Kind.HOME -> handleHome(lead, prefs, now)
+            ReminderScheduler.Kind.BREAK -> handleBreak(prefs, now)
         }
         NowNextWidget.requestUpdate(applicationContext)
         return Result.success()
@@ -207,6 +224,24 @@ class ClassReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             )
         }
         ReminderScheduler.scheduleCoding(applicationContext, days, prefs)
+    }
+
+    /** 🏖️ Once a week during the break; on reopening day it quietly starts the new semester. */
+    private suspend fun handleBreak(prefs: AppPrefs, now: LocalDateTime) {
+        val today = now.toLocalDate()
+        if (BreakInfo.rollOverIfReopened(applicationContext, today)) return // rescheduled everything
+        val state = BreakInfo.current(applicationContext, prefs, today)
+        // Only the weekly slot posts (the 6 AM reopening wake-up never does).
+        if (state != null && now.toLocalTime() >= ReminderScheduler.BREAK_TIME.minusMinutes(30)) {
+            val built = ReminderContent.semesterBreak(applicationContext, prefs, state, today)
+            NotificationHelper.post(
+                applicationContext, 480_020, NotificationHelper.CH_CLASSES,
+                built.title, built.body, built.bigText,
+                actions = RateActionReceiver.actions(applicationContext, built.messageId),
+                group = NotificationHelper.GROUP_CLASSES
+            )
+        }
+        ReminderScheduler.scheduleGlobal(applicationContext, prefs)
     }
 
     /** 🚌 Day scholars: leave home – only on days with college classes (or training). */

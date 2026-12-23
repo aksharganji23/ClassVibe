@@ -1373,3 +1373,26 @@ ATTEND_LOW|h|📉 {course} attendance {pct}%. 75 se kam. Aaj nahi gaya toh condo
 EXAM_DAY|s|📝 {course} exam today at {time}. Calculator, ID, hall ticket. Forgetting any of them is a whole new exam 😵
 EXAM_DAY|t|📝 Ivala {course} exam {time} ki! Hall ticket, ID, calculator – okkati marchipoyina kotha exam start 😵
 EXAM_DAY|h|📝 Aaj {course} exam {time} pe! Hall ticket, ID, calculator – ek bhi bhoola toh naya exam shuru 😵
+
+# ---------------- 🏖️ BREAK (weekly during the semester break). {date} = reopening day, {left} = days left ----------------
+BREAK|s|No classes till {date}. Your only assignment: remember where your ID card is 🪪
+BREAK|s|{left} days of freedom left. Your timetable is in hibernation, your sleep schedule is in danger 😴
+BREAK|s|Semester break update: you're still on break. Your attendance can't drop if there are no classes 😎
+BREAK|f|Weekly break report: classes 0, naps ∞. College reopens {date} 🏖️
+BREAK|f|Still on break! {left} days till {date}. Charge your laptop sometime this week, just saying 🔋
+BREAK|m|{left} days till college. Rest well now – future-you will thank you on {date} 🌱
+BREAK|m|Break time is recharge time. Back to class on {date} – you've got this 💪
+BREAK|t|Holidays inka {left} rojulu undi ra. {date} nunchi malli class lu 😎
+BREAK|t|Ee varam kuda class lu levu. Nidrapo, kaani {date} marchipoku 😴
+BREAK|h|Chhuttiyan abhi {left} din aur. {date} se phir class shuru 😎
+BREAK|h|Is hafte bhi class nahi. So ja, par {date} mat bhoolna 😴
+BREAK_LAST_WEEK|s|{left} days left. Find your ID card, your charger and your will to live – college reopens {date} 😬
+BREAK_LAST_WEEK|s|Break's almost over. {date} is coming and it doesn't care about your sleep schedule ⏰
+BREAK_LAST_WEEK|f|Last week of freedom! College reopens {date}. Start waking up before noon, slowly 🌅
+BREAK_LAST_WEEK|m|One more week of rest, then back on {date}. Fresh semester, fresh start 🚀
+BREAK_LAST_WEEK|t|Inka {left} rojule ra! {date} ki college. Alarm practice start cheyyi ⏰
+BREAK_LAST_WEEK|h|Bas {left} din bache! {date} ko college. Alarm ki practice shuru kar ⏰
+BREAK_UNKNOWN|s|Semester's over and nobody told me when college reopens. Tell me in ⚙️ → Semester 🤷
+BREAK_UNKNOWN|f|Break mode ON 🏖️ No classes, no reminders. Set the reopening date and I'll be ready.
+BREAK_UNKNOWN|t|Holidays ra! College eppudu reopen avthundo naaku cheppu – ⚙️ → Semester 🤷
+BREAK_UNKNOWN|h|Chhuttiyan hai! College kab khulega mujhe bata – ⚙️ → Semester 🤷

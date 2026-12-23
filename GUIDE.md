@@ -421,3 +421,13 @@ To change the built-in dates for a future block, edit `DefaultTraining` in `app/
 
 **⚠️ Update your Apps Script (one time).** Copy the new `tools/feedback-apps-script.gs` into your Apps Script project → Deploy → Manage deployments → ✏️ → Version: *New version* → Deploy (the URL stays the same). It stops feedback text starting with `=` from running as a spreadsheet formula and limits spam to 5 per phone per 10 minutes.
 
+## Part T: ClassVibe 2.2 – holiday mode, realistic snow, Sunday-first calendar
+
+**🏖️ Semester break.** The break starts the day after the semester's last working day *and* its end-term / lab exams (supplementary exams don't count). During the break there are no class, morning-summary, weekend or leave-home notifications – only **one 🏖️ note a week** (10 AM on the same weekday the break started) and a card on Today. Exam and placement-training reminders still work.
+The reopening date comes from the semester calendar (the first teaching day after orientation / "commencement of the even semester" – 4 Jan 2027 for the SR University odd-semester calendar). If your calendar doesn't say, set it in ⚙️ → 🏫 Semester & holidays → **College reopens**.
+On reopening morning the new semester starts by itself: the old end date is cleared, reminders come back, and Today asks whether you have a new timetable.
+
+**❄️ Snow.** Swipe anywhere and the falling flakes near your finger are blown in that direction; tap to shake snow off the dock and cards. Still winter-only, still off in battery saver.
+
+**📅 Week start.** The Calendar tab starts weeks on Sunday. Prefer Monday? ⚙️ → 📅 Semester calendar → Week starts on.
+

@@ -322,6 +322,19 @@ fun SettingsScreen(
                     DateField("Semester ends", prefs.semesterEnd, onPick = { vm.setSemesterEnd(it) }, modifier = Modifier.weight(1f))
                     if (prefs.semesterEnd != null) TextButton(onClick = { vm.setSemesterEnd(null) }) { Text("Clear") }
                 }
+                // 🏖️ After the semester: one note a week until this day, then the timetable comes back.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    DateField(
+                        "College reopens", prefs.reopenEpochDay?.let { java.time.LocalDate.ofEpochDay(it) },
+                        onPick = { vm.setReopenDate(it) }, modifier = Modifier.weight(1f)
+                    )
+                    if (prefs.reopenEpochDay != null) TextButton(onClick = { vm.setReopenDate(null) }) { Text("Clear") }
+                }
+                Text(
+                    "After the semester's last exam ClassVibe goes quiet (one 🏖️ note a week) until college reopens. " +
+                        "Leave empty to use the date from your semester calendar.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 HorizontalDivider()
                 Text("Holidays & breaks", style = MaterialTheme.typography.labelLarge)
                 holidays.forEach { h ->
@@ -420,6 +433,11 @@ fun SettingsScreen(
                         "swapped working days and no-class slots are applied to reminders and attendance.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text("Week starts on", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.FilterChip(selected = prefs.weekStartsSunday, onClick = { vm.setWeekStartsSunday(true) }, label = { Text("Sunday") })
+                    androidx.compose.material3.FilterChip(selected = !prefs.weekStartsSunday, onClick = { vm.setWeekStartsSunday(false) }, label = { Text("Monday") })
+                }
                 if (prefs.calendarSummary.isBlank()) {
                     OutlinedButton(onClick = onOpenCalendar) { Text("📄 Add semester calendar") }
                 } else {

@@ -100,6 +100,32 @@ object ReminderContent {
         return Built(title, body, body + "\n\nTap to open LeetCode → solve one problem → come back proud 😎" + extra, line?.id)
     }
 
+    /** 🏖️ Weekly semester-break note: when college reopens (or that the date is unknown). */
+    suspend fun semesterBreak(context: Context, prefs: AppPrefs, s: com.classvibe.app.data.SemesterBreak.State, today: java.time.LocalDate): Built {
+        val left = s.daysLeft(today)
+        val vars = mapOf(
+            "date" to (s.reopen?.format(java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)) ?: ""),
+            "left" to (left?.toString() ?: "")
+        )
+        val cat = when {
+            s.reopen == null -> "BREAK_UNKNOWN"
+            left != null && left <= 7 -> "BREAK_LAST_WEEK"
+            else -> "BREAK"
+        }
+        val line = MessageBank.pick(context, listOf(Choice(cat)), prefs.messageStyle, "BREAK")
+        val body = line?.let { MessageBank.render(it.text, vars) } ?: when {
+            s.reopen == null -> "Enjoy the break 😎 Tell ClassVibe when college reopens: ⚙️ → Semester."
+            else -> "No classes till ${vars["date"]}. Sleep like it's a fundamental right 😴"
+        }
+        line?.let { MessageBank.log(context, it.id, body) }
+        val title = com.classvibe.app.data.SemesterBreak.headline(s, today)
+        val big = body + "\n\n" + if (s.reopen == null)
+            "📅 Set the reopening date in ⚙️ → 📅 Semester → College reopens, or upload the new semester calendar."
+        else "You'll hear from me once a week till then. On reopening day your timetable comes back automatically – " +
+            "update it if it changed (📅 Timetable → Import)."
+        return Built(title, body, big, line?.id)
+    }
+
     /** 🚌 Day scholars: time to leave home (and 10 min before). */
     suspend fun leaveHome(context: Context, prefs: AppPrefs, lead: Int, first: ClassSchedule?, classesToday: Int): Built {
         val vars = mapOf(

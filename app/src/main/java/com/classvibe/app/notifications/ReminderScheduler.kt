@@ -34,7 +34,10 @@ import java.util.concurrent.TimeUnit
 object ReminderScheduler {
 
     // New kinds go at the END: the ordinal is part of each alarm's request code.
-    enum class Kind { CLASS, CLASS_END, EXAM, WEEKEND, MORNING, TRAINING, LEAVE, VIBRATE_ON, VIBRATE_OFF, CODING, HOME }
+    enum class Kind { CLASS, CLASS_END, EXAM, WEEKEND, MORNING, TRAINING, LEAVE, VIBRATE_ON, VIBRATE_OFF, CODING, HOME, BREAK }
+
+    /** 🏖️ Weekly semester-break note time. */
+    val BREAK_TIME: LocalTime = LocalTime.of(10, 0)
 
     /** 🚌 Leave-home alarm "lead" values: 10 minutes before (get ready) and at the time itself. */
     val HOME_LEADS = listOf(10, 0)
@@ -206,6 +209,17 @@ object ReminderScheduler {
         cancelAlarm(context, Kind.MORNING, 0, 0)
         WeekendPlanner.nextSlot(p)?.let { at ->
             pendingIntent(context, Kind.WEEKEND, 0, 0, PendingIntent.FLAG_UPDATE_CURRENT)?.let { setAlarm(context, at, it) }
+        }
+        // 🏖️ Semester break: ONE note a week (first break day, then every 7 days) + a silent
+        // wake-up on reopening morning that starts the new semester. Nothing else during the break.
+        cancelAlarm(context, Kind.BREAK, 0, 0)
+        BreakInfo.plan(context, p)?.let { plan ->
+            val now = LocalDateTime.now()
+            val weekly = com.classvibe.app.data.SemesterBreak.nextWeekly(plan, now, BREAK_TIME)
+            val reopenWake = plan.reopen?.atTime(6, 0)?.takeIf { it.isAfter(now) }
+            listOfNotNull(weekly, reopenWake).minOrNull()?.let { at ->
+                pendingIntent(context, Kind.BREAK, 0, 0, PendingIntent.FLAG_UPDATE_CURRENT)?.let { setAlarm(context, at, it) }
+            }
         }
         // 🚌 Day scholars: "leave home now" (and 10 min before), every day – the worker skips days without college.
         HOME_LEADS.forEach { cancelAlarm(context, Kind.HOME, 0, it) }
